@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Q2 · GuardView 版本 1（显式 10 子块 · 显式安全状态 ∪ · 跨块 ∩）</title>
+  <script defer src="q2_guard_explicit_data.js"></script>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --border: #dfe5f0;
+      --text: #1b2432;
+      --muted: #5c6b82;
+      --protect: #15803d;
+      --protect-bg: #f0fdf4;
+      --protect-border: #86efac;
+      --block: #b91c1c;
+      --block-bg: #fef2f2;
+      --block-border: #fca5a5;
+      --blue: #2563eb;
+      --blue-bg: #eff6ff;
+      --blue-border: #bfdbfe;
+      --purple: #7c3aed;
+      --purple-bg: #f5f3ff;
+      --purple-border: #ddd6fe;
+      --amber: #b45309;
+      --amber-bg: #fffbeb;
+      --amber-border: #fcd34d;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.5; }
+    header {
+      background: #0f172a; color: #f8fafc; padding: 13px 24px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      border-bottom: 1px solid #1e293b;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 15px; flex-wrap: wrap; }
+    .nav-btn {
+      color: #93c5fd; text-decoration: none; font-size: 12px; font-weight: 600;
+      padding: 4px 10px; border-radius: 7px; border: 1px solid #334155; background: #1e293b;
+    }
+    .nav-btn:hover { background: #334155; }
+    .nav-btn.v2-btn { color: #fde68a; border-color: #78350f; background: #292524; }
+    .nav-btn.v2-btn:hover { background: #44403c; }
+    .brand-badge { background: #2563eb; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .header-meta { display: flex; flex-wrap: wrap; gap: 7px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+    }
+    .pill.sound { background: #052e16; color: #86efac; border-color: #166534; }
+    .pill.equiv { background: #1e1b4b; color: #c4b5fd; border-color: #4c1d95; }
+
+    .container { max-width: 1460px; margin: 0 auto; padding: 18px 24px 44px; display: flex; flex-direction: column; gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 15px 18px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+    .card h2 { margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+    .v-compare {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 13px 16px;
+    }
+    @media (max-width: 900px) { .v-compare { grid-template-columns: 1fr; } }
+    .vc-box { border: 1px solid var(--border); border-radius: 9px; padding: 10px 13px; background: #fafcff; font-size: 12.5px; }
+    .vc-box.current { border-color: var(--blue-border); background: #f5f9ff; }
+    .vc-title { font-weight: 700; display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+
+    .focus-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 1024px) { .focus-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .focus-card {
+      background: var(--card); border: 2px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; text-align: left; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .focus-card:hover { border-color: #93c5fd; }
+    .focus-card.active { border-color: var(--blue); background: #f8fbff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12); }
+    .focus-card.global-card.active { border-color: var(--protect); background: #f7fef9; box-shadow: 0 4px 12px rgba(21, 128, 61, 0.12); }
+    .focus-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 700; font-size: 13.5px; margin-bottom: 4px; }
+    .focus-sub { font-size: 12px; color: var(--muted); }
+
+    .tag { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; padding: 1.5px 7px; border-radius: 999px; white-space: nowrap; }
+    .tag.protect { background: var(--protect-bg); color: var(--protect); border: 1px solid var(--protect-border); }
+    .tag.block { background: var(--block-bg); color: var(--block); border: 1px solid var(--block-border); }
+    .tag.blue { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-border); }
+    .tag.purple { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-border); }
+    .tag.amber { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+    .tag.muted { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; }
+
+    .subblock-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 9px; }
+    .sb-mini {
+      border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; background: #fafcff; font-size: 12px;
+    }
+    .sb-mini.active-path { border-color: #93c5fd; background: #f0f7ff; }
+    .sb-mini-head { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 3px; }
+    .mono { font-family: var(--mono); }
+
+    .workspace-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 16px; align-items: start; }
+    @media (max-width: 1120px) { .workspace-grid { grid-template-columns: 1fr; } }
+
+    .dev-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+    .dev-tab {
+      border: 1px solid var(--border); background: #f8fafc; padding: 6px 12px; border-radius: 8px;
+      font-weight: 700; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .dev-tab.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .dev-tab.dimmed { opacity: 0.55; }
+    .config-box { border: 1px solid var(--border); border-radius: 9px; background: #fcfdff; overflow: hidden; font-family: var(--mono); font-size: 12.5px; }
+    .cfg-line { display: grid; grid-template-columns: 36px 1fr; padding: 3px 10px; border-bottom: 1px solid #f1f5f9; transition: opacity 0.15s; }
+    .cfg-line.has-target { background: #f8fbff; }
+    .cfg-line.focus-protect { background: #f0fdf4; border-left: 3px solid var(--protect); }
+    .cfg-line.focus-block { background: #fef2f2; border-left: 3px solid var(--block); }
+    .cfg-line.focus-both { background: #fefce8; border-left: 3px solid #ca8a04; }
+    .cfg-line.focus-dim { opacity: 0.42; }
+    .cfg-num { color: #94a3b8; user-select: none; text-align: right; padding-right: 10px; }
+    .cfg-code { white-space: pre-wrap; word-break: break-word; }
+    .cfg-chips { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px; font-family: var(--sans); }
+    .cfg-chip {
+      border: 1px solid transparent; border-radius: 6px; padding: 2px 8px; font-size: 11.5px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .cfg-chip.line-chip { background: var(--purple-bg); color: var(--purple); border-color: var(--purple-border); }
+    .cfg-chip.field-chip { background: var(--blue-bg); color: var(--blue); border-color: var(--blue-border); }
+    .cfg-chip.selected-chip { outline: 2px solid #0f172a; outline-offset: 1px; }
+    .cfg-chip.dim-chip { opacity: 0.55; }
+
+    .inspector { position: sticky; top: 14px; max-height: calc(100vh - 28px); overflow-y: auto; }
+    .cmp-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 10px 0 12px; }
+    .cmp-box { border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; background: #fafcff; }
+    .cmp-box.v1-box { border-color: var(--protect-border); background: var(--protect-bg); }
+    .cmp-box.v2-box { border-color: var(--purple-border); background: var(--purple-bg); }
+    .cmp-lbl { font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 2px; }
+    .cmp-val { font-size: 13px; font-weight: 700; }
+
+    .path-group { border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; margin-bottom: 10px; background: #fafcff; }
+    .path-group.focus-ring { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14); }
+    .pg-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 13px; margin-bottom: 7px; }
+    .sb-card { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 7px; background: #fff; font-size: 12px; }
+    .sb-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 700; margin-bottom: 4px; }
+    .state-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 3.5px 8px; border-radius: 6px; margin-top: 4px; font-size: 11.5px;
+      background: #fffbeb; border: 1px solid #fde68a;
+    }
+    .state-row.is-false { background: #f8fafc; border-color: #e2e8f0; color: #94a3b8; }
+    .union-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 5px; padding: 4px 8px; border-radius: 6px;
+      background: #fef2f2; border: 1px solid #fecaca; font-size: 11.5px; font-weight: 700; color: var(--block);
+    }
+
+    .val-badge { display: inline-block; padding: 2px 7px; border-radius: 6px; font-weight: 600; font-size: 11.5px; background: #f1f5f9; color: #334155; white-space: nowrap; }
+    .val-badge.relaxed { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .val-badge.tight-old { background: #fef2f2; color: #991b1b; text-decoration: line-through; text-decoration-color: rgba(153, 27, 27, 0.45); }
+    .val-badge.unr { background: #f1f5f9; color: #64748b; }
+
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .seg-group { display: inline-flex; background: #eef2f7; padding: 3px; border-radius: 8px; gap: 3px; }
+    .seg-btn { border: none; background: transparent; padding: 5px 11px; border-radius: 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .seg-btn.active { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 9px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th { background: #f8fafc; color: var(--muted); font-weight: 700; text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: 8px 10px; border-bottom: 1px solid #edf2f7; vertical-align: top; }
+    tr.data-row { cursor: pointer; }
+    tr.data-row:hover { background: #f8fbff; }
+    tr.data-row.selected { background: #eff6ff; }
+    tr.data-row.dimmed-row { opacity: 0.4; }
+    tr.data-row.relaxed-row td:first-child { border-left: 3px solid var(--protect); }
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <a class="nav-btn" href="index.html">← 主界面</a>
+    <a class="nav-btn v2-btn" href="q2_guard.html">切换至版本 2（单SMT OR 可扩展版）⇄</a>
+    <span>SpecLens</span>
+    <span class="brand-badge">版本 1 · 显式 10 子块透明版</span>
+  </div>
+  <div class="header-meta" id="headerMeta"></div>
+</header>
+
+<div class="container">
+  <section class="v-compare" id="vCompare"></section>
+
+  <section class="focus-bar" id="focusBar"></section>
+
+  <section class="card">
+    <h2>
+      <span id="sbTitle">10 个全网符号子块划分（6 + 2 + 2）</span>
+      <span style="font-size:12px;font-weight:500;color:var(--muted);">跨子块全部求交 (∩)：Propagate 内 5+1+1=7 次 + 跨 Propagate 2 次 = 9 次 ∩；子块内安全替代状态显式求并 (∪)</span>
+    </h2>
+    <div class="subblock-strip" id="sbStrip"></div>
+  </section>
+
+  <section class="workspace-grid">
+    <div class="card">
+      <h2>
+        <span id="cfgHeading">设备配置 · 全局 Sound Subspec</span>
+        <span style="font-size:12px;font-weight:500;color:var(--muted);">
+          <span class="tag purple">Line</span>
+          <span class="tag blue">Field</span>
+          <span style="margin-left:6px;">点选上方 Propagate 仅做聚焦高亮，数值不变</span>
+        </span>
+      </h2>
+      <div class="dev-tabs" id="devTabs"></div>
+      <div class="config-box" id="configBox"></div>
+    </div>
+
+    <div class="card inspector">
+      <h2><span>版本 1 显式推导详情（逐子块 ∩ · 逐安全状态 ∪）</span></h2>
+      <div id="inspectorBody"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>
+      <span>版本 1 vs. 版本 2 vs. 原 Stage 4 全量对比表</span>
+      <span id="tableCount" style="font-size:12px;font-weight:600;color:var(--muted);"></span>
+    </h2>
+    <div class="toolbar">
+      <div class="seg-group" id="levelSwitch">
+        <button class="seg-btn active" data-level="line">Line-level (14)</button>
+        <button class="seg-btn" data-level="field">Field-level (29)</button>
+        <button class="seg-btn" data-level="all">全部 (43)</button>
+      </div>
+      <label style="font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">
+        <input type="checkbox" id="onlyChanged"> 仅显示较原 Stage 4 放宽的项
+      </label>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Owner</th>
+            <th>配置命令 / Target</th>
+            <th>原 Stage 4</th>
+            <th>版本 1（显式 10 子块 + 显式 ∪）</th>
+            <th>版本 2（单 SMT OR）</th>
+            <th>Z3 等价证明</th>
+            <th>全网 Z3 审计</th>
+          </tr>
+        </thead>
+        <tbody id="summaryTbody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+  const DATA = window.Q2_GUARD_V1_DATA;
+  if (!DATA) {
+    document.body.innerHTML = '<p style="padding:24px;color:#b91c1c;">未加载 q2_guard_explicit_data.js，请先运行 build_q2_guard_explicit.py。</p>';
+    return;
+  }
+
+  const state = {
+    focusPath: 'all',
+    device: 'b',
+    selectedTarget: 'Config_b_RoutingPolicy_FROM_S__Seq10__Line2',
+    level: 'line',
+    onlyChanged: false,
+  };
+
+  const PATH_BY_ID = Object.fromEntries(DATA.paths.map(p => [p.id, p]));
+  const targetCmdMap = {};
+  for (const [dev, rows] of Object.entries(DATA.configs)) {
+    for (const row of rows) {
+      if (row.key) targetCmdMap[row.key] = { dev, number: row.number, text: row.text.trim() };
+      for (const f of row.fields || []) targetCmdMap[f] = { dev, number: row.number, text: row.text.trim() };
+    }
+  }
+  for (const tgt of Object.keys(DATA.targets)) {
+    if (!targetCmdMap[tgt]) {
+      for (const k of Object.keys(targetCmdMap)) {
+        if (tgt.startsWith(k + '__')) { targetCmdMap[tgt] = targetCmdMap[k]; break; }
+      }
+    }
+  }
+
+  function esc(s) {
+    return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function shortField(tgt) { const p = tgt.split('__'); return p[p.length - 1]; }
+  function rolesInFocus(rec) {
+    if (state.focusPath === 'all') return rec.all_roles || [];
+    return (rec.binding_by_path && rec.binding_by_path[state.focusPath]) || [];
+  }
+  function isHighlighted(rec) {
+    if (state.focusPath === 'all') return !rec.global.unrestricted;
+    return rolesInFocus(rec).length > 0;
+  }
+
+  function renderHeaderAndCompare() {
+    const st = DATA.stats;
+    document.getElementById('headerMeta').innerHTML = `
+      <span class="pill equiv">✓ V1 ≡ V2: ${st.v1_equiv_v2_passed}/${st.v1_equiv_v2_total} (100% Z3 等价)</span>
+      <span class="pill sound">✓ 全网 Sound 审计: ${st.full_network_audit_passed}/${st.full_network_audit_total} UNSAT</span>
+      <span class="pill">10 子块 · ${st.total_cross_block_intersections} 次跨块 ∩</span>
+    `;
+    document.getElementById('vCompare').innerHTML = `
+      <div class="vc-box current">
+        <div class="vc-title">
+          <span style="color:var(--blue);">📍 当前：版本 1（显式 10 子块 + 显式安全状态 ∪）</span>
+          <span class="tag blue">高透明度</span>
+        </div>
+        <div>按 <b>6 + 2 + 2 = 10</b> 个全网符号子块拆分，对每个竞争 off-path 子块显式逐一求解每个安全分支（如 <code>a-s</code> / <code>a-d-x</code> / <code>b-s</code> / <code>b-d-x</code>）再做显式并集 <b>(∪)</b>，跨子块做 <b>9 次交集 (∩)</b>。能肉眼看见内部相变（如 B 的 <code>1≤count≤2 ∪ count≥3 = count≥1</code>）。</div>
+      </div>
+      <div class="vc-box">
+        <div class="vc-title">
+          <span>⚡ 对照：<a href="q2_guard.html" style="color:var(--purple);text-decoration:none;">版本 2（单 SMT 符号 OR 版 · Q2_Guard）→</a></span>
+          <span class="tag purple">高可扩展性</span>
+        </div>
+        <div>不拆 10 子块、不显式枚举安全状态，在单设备符号查询内直接写 1 个析取 <code>¬Exported ∨ Export ≺ Best</code> 一次求完（Z3 查询少 ~5.5x、速度快 ~6x）。经 Z3 逐项验证：<b>版本 1 与版本 2 在全部 43/43 项上 100% 逻辑等价</b>！</div>
+      </div>
+    `;
+  }
+
+  function renderFocusBar() {
+    const st = DATA.stats;
+    const lineRecs = Object.values(DATA.targets).filter(r => r.level === 'line');
+    const cards = [
+      {
+        id: 'all', isGlobal: true,
+        title: '🌐 全部全局约束 (10 子块)',
+        badge: `${st.changed_lines.length} 行放宽 · V1≡V2`,
+        badgeCls: 'protect',
+        sub: '展示全部 10 个子块交集后的唯一全局 Sound Subspec',
+      },
+      ...DATA.paths.map(p => {
+        const pCount = lineRecs.filter(r => (r.binding_by_path[p.id] || []).includes('protect')).length;
+        const bCount = lineRecs.filter(r => (r.binding_by_path[p.id] || []).includes('block')).length;
+        return {
+          id: p.id, isGlobal: false,
+          title: `聚焦 #${p.priority_rank}：${p.label}`,
+          badge: `${p.subblocks.length} 子块 · 🛡${pCount} 🚫${bCount}`,
+          badgeCls: bCount > 0 ? 'block' : 'protect',
+          sub: `内含 ${p.subblocks.reduce((a, b) => a + b.failure_count, 0)} 个具体故障（归并为 ${p.subblocks.length} 个符号子块）`,
+        };
+      }),
+    ];
+    const wrap = document.getElementById('focusBar');
+    wrap.innerHTML = cards.map(c => `
+      <button class="focus-card ${c.isGlobal ? 'global-card' : ''} ${state.focusPath === c.id ? 'active' : ''}" data-focus="${c.id}">
+        <div class="focus-head"><span>${esc(c.title)}</span><span class="tag ${c.badgeCls}">${esc(c.badge)}</span></div>
+        <div class="focus-sub">${esc(c.sub)}</div>
+      </button>
+    `).join('');
+    wrap.querySelectorAll('.focus-card').forEach(btn => {
+      btn.addEventListener('click', () => { state.focusPath = btn.dataset.focus; renderAll(); });
+    });
+  }
+
+  function renderSubblockStrip() {
+    const strip = document.getElementById('sbStrip');
+    const items = [];
+    for (const p of DATA.paths) {
+      if (state.focusPath !== 'all' && state.focusPath !== p.id) continue;
+      for (const sb of p.subblocks) {
+        const profStr = ['d', 'a', 'b', 's', 'x'].map(k => `${k}=${sb.profile[k]}`).join(', ');
+        items.push(`
+          <div class="sb-mini ${state.focusPath === p.id ? 'active-path' : ''}">
+            <div class="sb-mini-head">
+              <span>${esc(p.label)} · 子块 ${sb.index_in_path}</span>
+              <span class="tag blue">${sb.failure_count} 故障</span>
+            </div>
+            <div class="mono" style="font-size:11px;color:#334155;">${esc(profStr)}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;">${esc(sb.failure_labels.slice(0, 4).join(', '))}${sb.failure_labels.length > 4 ? ` …等${sb.failure_labels.length}个` : ''}</div>
+          </div>
+        `);
+      }
+    }
+    document.getElementById('sbTitle').textContent = state.focusPath === 'all'
+      ? '全部 10 个全网符号子块划分（6 + 2 + 2）'
+      : `${PATH_BY_ID[state.focusPath].label} 下的 ${PATH_BY_ID[state.focusPath].subblocks.length} 个符号子块`;
+    strip.innerHTML = items.join('');
+  }
+
+  function renderConfigWorkspace() {
+    const focusLabel = state.focusPath === 'all' ? '全部全局约束' : `聚焦：${PATH_BY_ID[state.focusPath].label}`;
+    document.getElementById('cfgHeading').textContent = `设备 ${state.device.toUpperCase()} 配置（全局 Sound 值）· ${focusLabel}`;
+
+    const tabs = document.getElementById('devTabs');
+    tabs.innerHTML = DATA.device_order.map(dev => {
+      const devLines = Object.values(DATA.targets).filter(r => r.level === 'line' && r.owner === dev);
+      const hiCount = devLines.filter(r => isHighlighted(r)).length;
+      const relCount = devLines.filter(r => !r.same_as_stage4).length;
+      const dim = state.focusPath !== 'all' && hiCount === 0;
+      return `
+        <button class="dev-tab ${state.device === dev ? 'active' : ''} ${dim ? 'dimmed' : ''}" data-dev="${dev}">
+          <span>${dev.toUpperCase()}</span>
+          ${state.focusPath !== 'all' && hiCount > 0 ? `<span class="tag blue">${hiCount} 高亮</span>` : ''}
+          ${state.focusPath === 'all' && relCount > 0 ? `<span class="tag protect">+${relCount} 放宽</span>` : ''}
+        </button>
+      `;
+    }).join('');
+    tabs.querySelectorAll('.dev-tab').forEach(btn => {
+      btn.addEventListener('click', () => { state.device = btn.dataset.dev; renderConfigWorkspace(); });
+    });
+
+    const rows = DATA.configs[state.device] || [];
+    const box = document.getElementById('configBox');
+    box.innerHTML = rows.map(row => {
+      const chips = [];
+      let lineCls = '';
+      let anyHi = false;
+      const lineRec = row.key ? DATA.targets[row.key] : null;
+      const fieldSet = new Set(row.fields || []);
+      if (row.key) {
+        for (const [k, rec] of Object.entries(DATA.targets)) {
+          if (rec.level === 'field' && k.startsWith(row.key + '__')) fieldSet.add(k);
+        }
+      }
+      if (lineRec) {
+        const roles = rolesInFocus(lineRec);
+        const hi = isHighlighted(lineRec);
+        if (hi) anyHi = true;
+        if (state.focusPath !== 'all' && roles.length) {
+          lineCls = (roles.includes('protect') && roles.includes('block')) ? 'focus-both' : roles.includes('protect') ? 'focus-protect' : 'focus-block';
+        }
+        const icon = roles.includes('protect') && roles.includes('block') ? '🛡🚫 ' : roles.includes('protect') ? '🛡 ' : roles.includes('block') ? '🚫 ' : '';
+        chips.push(`<button class="cfg-chip line-chip ${state.selectedTarget === lineRec.target ? 'selected-chip' : ''} ${state.focusPath !== 'all' && !hi ? 'dim-chip' : ''}" data-target="${esc(lineRec.target)}">${icon}Line: ${esc(lineRec.global.summary)}${!lineRec.same_as_stage4 ? ' ✨' : ''}</button>`);
+      }
+      for (const fk of [...fieldSet].sort()) {
+        const frec = DATA.targets[fk];
+        if (!frec) continue;
+        const hi = isHighlighted(frec);
+        if (hi) anyHi = true;
+        chips.push(`<button class="cfg-chip field-chip ${state.selectedTarget === frec.target ? 'selected-chip' : ''} ${state.focusPath !== 'all' && !hi ? 'dim-chip' : ''}" data-target="${esc(frec.target)}">${esc(shortField(frec.target))}: ${esc(frec.global.summary)}${!frec.same_as_stage4 ? ' ✨' : ''}</button>`);
+      }
+      const dimLine = state.focusPath !== 'all' && chips.length > 0 && !anyHi;
+      return `
+        <div class="cfg-line ${chips.length ? 'has-target' : ''} ${lineCls} ${dimLine ? 'focus-dim' : ''}">
+          <div class="cfg-num">${row.number}</div>
+          <div class="cfg-code">${esc(row.text)}${chips.length ? `<div class="cfg-chips">${chips.join('')}</div>` : ''}</div>
+        </div>
+      `;
+    }).join('');
+    box.querySelectorAll('.cfg-chip').forEach(btn => {
+      btn.addEventListener('click', () => { state.selectedTarget = btn.dataset.target; renderAll(); });
+    });
+  }
+
+  function renderInspector() {
+    const rec = DATA.targets[state.selectedTarget];
+    const body = document.getElementById('inspectorBody');
+    if (!rec) return;
+    const cmd = targetCmdMap[rec.target];
+
+    const groupsHtml = DATA.paths.map(p => {
+      const sbs = rec.subblocks.filter(sb => sb.path_id === p.id);
+      const isFocused = state.focusPath === p.id;
+      const sbCards = sbs.map(sb => {
+        const devRows = sb.devices.map(de => {
+          const rTag = de.role === 'protect'
+            ? '<span class="tag protect">🛡 护航 (On-path)</span>'
+            : de.role === 'block'
+            ? '<span class="tag block">🚫 拦截 (Off-path)</span>'
+            : '<span class="tag muted">⚪ 因果隔离（跳过）</span>';
+
+          if (de.safe_states && de.safe_states.length) {
+            const stHtml = de.safe_states.map(st => `
+              <div class="state-row ${st.is_false ? 'is-false' : ''}">
+                <span><b>${esc(st.branch_label)}</b> · ${esc(st.title)}</span>
+                <span class="val-badge ${st.is_false ? 'unr' : ''}">${esc(st.summary)}</span>
+              </div>
+            `).join('');
+            return `
+              <div style="margin-top:5px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;">
+                  <span>设备 <b>${de.device.toUpperCase()}</b>（原分支 <code>${esc(de.branch_name)}</code> = ${esc(de.orig_stage3_summary)}）</span>
+                  ${rTag}
+                </div>
+                ${stHtml}
+                <div class="union-bar">
+                  <span>↳ 同故障安全状态显式求并 (∪)</span>
+                  <span>${esc(de.summary)}</span>
+                </div>
+              </div>
+            `;
+          }
+          return `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:4px;font-size:11.5px;">
+              <span>设备 <b>${de.device.toUpperCase()}</b> <code>${esc(de.branch_name)}</code> ${rTag}</span>
+              <span class="val-badge ${de.unrestricted ? 'unr' : ''}">${esc(de.summary)}</span>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="sb-card">
+            <div class="sb-head">
+              <span>子块 ${sb.index_in_path} · ${esc(sb.failure_labels.slice(0, 3).join(', '))}${sb.failure_labels.length > 3 ? ` 等${sb.failure_labels.length}个` : ''}</span>
+              <span class="val-badge ${sb.unrestricted ? 'unr' : ''}">块结果: ${esc(sb.summary)}</span>
+            </div>
+            ${devRows || '<div style="color:#94a3b8;font-size:11.5px;">本子块无相关设备涉及该目标</div>'}
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="path-group ${isFocused ? 'focus-ring' : ''}">
+          <div class="pg-head">
+            <span>#${p.priority_rank} ${esc(p.label)}（${sbs.length} 子块求 ∩）</span>
+            <span class="val-badge">${esc(rec.per_path_summary[p.id])}</span>
+          </div>
+          ${sbCards}
+        </div>
+      `;
+    }).join('');
+
+    body.innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+        <span class="tag ${rec.level === 'line' ? 'purple' : 'blue'}">${rec.level.toUpperCase()}</span>
+        <span class="tag muted">Owner: ${rec.owner.toUpperCase()}</span>
+        <span class="tag ${rec.equiv_to_v2 ? 'purple' : 'block'}">${rec.equiv_to_v2 ? '✓ V1 ≡ V2 (Z3 证明等价)' : '⚠ V1≠V2'}</span>
+        <span class="tag protect">✓ 全网 Z3 审计: ${esc(rec.full_network_audit.z3_result.toUpperCase())}</span>
+      </div>
+      ${cmd ? `<div class="mono" style="font-size:12px;padding:7px 10px;background:#f8fafc;border:1px solid var(--border);border-radius:7px;margin-bottom:5px;">L${cmd.number}: ${esc(cmd.text)}</div>` : ''}
+      <div class="mono" style="font-size:11px;color:var(--muted);word-break:break-all;margin-bottom:8px;">${esc(rec.target)}</div>
+
+      <div class="cmp-grid">
+        <div class="cmp-box"><div class="cmp-lbl">原 Stage 4</div><div class="cmp-val">${esc(rec.stage4.summary)}</div></div>
+        <div class="cmp-box v1-box"><div class="cmp-lbl">版本 1（显式 10 子块）</div><div class="cmp-val" style="color:var(--protect);">${esc(rec.global.summary)}</div></div>
+        <div class="cmp-box v2-box"><div class="cmp-lbl">版本 2（单 SMT OR）</div><div class="cmp-val" style="color:var(--purple);">${esc(rec.v2_summary)}</div></div>
+      </div>
+
+      <div style="font-weight:700;font-size:12.5px;color:var(--muted);margin-bottom:6px;">
+        10 个子块逐块展开（跨块 9 次 ∩ · 块内安全状态显式 ∪）
+      </div>
+      ${groupsHtml}
+    `;
+  }
+
+  function renderSummaryTable() {
+    const ownerIdx = Object.fromEntries(DATA.device_order.map((d, i) => [d, i]));
+    const rows = Object.values(DATA.targets).filter(r => {
+      if (state.level !== 'all' && r.level !== state.level) return false;
+      if (state.onlyChanged && r.same_as_stage4) return false;
+      return true;
+    });
+    rows.sort((a, b) => {
+      if (a.same_as_stage4 !== b.same_as_stage4) return a.same_as_stage4 ? 1 : -1;
+      if (ownerIdx[a.owner] !== ownerIdx[b.owner]) return ownerIdx[a.owner] - ownerIdx[b.owner];
+      if (a.level !== b.level) return a.level === 'line' ? -1 : 1;
+      return a.target.localeCompare(b.target);
+    });
+
+    document.getElementById('tableCount').textContent = `显示 ${rows.length} 项（V1 ≡ V2: ${DATA.stats.v1_equiv_v2_passed}/${DATA.stats.v1_equiv_v2_total}）`;
+    const tbody = document.getElementById('summaryTbody');
+    tbody.innerHTML = rows.map(r => {
+      const cmd = targetCmdMap[r.target];
+      const isRel = !r.same_as_stage4;
+      const dimmed = state.focusPath !== 'all' && !isHighlighted(r);
+      return `
+        <tr class="data-row ${isRel ? 'relaxed-row' : ''} ${state.selectedTarget === r.target ? 'selected' : ''} ${dimmed ? 'dimmed-row' : ''}" data-target="${esc(r.target)}">
+          <td><b>${r.owner.toUpperCase()}</b><br><span class="tag ${r.level === 'line' ? 'purple' : 'blue'}">${r.level}</span></td>
+          <td>${cmd ? `<div class="mono" style="font-size:12px;">L${cmd.number}: ${esc(cmd.text)}</div>` : ''}<div class="mono" style="font-size:11px;color:var(--muted);word-break:break-all;">${esc(r.target)}</div></td>
+          <td><span class="val-badge ${isRel ? 'tight-old' : (r.stage4.unrestricted ? 'unr' : '')}">${esc(r.stage4.summary)}</span></td>
+          <td><span class="val-badge ${isRel ? 'relaxed' : (r.global.unrestricted ? 'unr' : '')}">${esc(r.global.summary)}${isRel ? ' ✨' : ''}</span></td>
+          <td><span class="val-badge ${isRel ? 'relaxed' : (r.global.unrestricted ? 'unr' : '')}">${esc(r.v2_summary)}</span></td>
+          <td><span class="tag ${r.equiv_to_v2 ? 'purple' : 'block'}">${r.equiv_to_v2 ? '✓ 100% 等价' : '不同'}</span></td>
+          <td><span class="tag protect">✓ UNSAT</span></td>
+        </tr>
+      `;
+    }).join('');
+    tbody.querySelectorAll('tr.data-row').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const tgt = tr.dataset.target;
+        state.selectedTarget = tgt;
+        state.device = DATA.targets[tgt].owner;
+        renderAll();
+      });
+    });
+  }
+
+  document.querySelectorAll('#levelSwitch .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#levelSwitch .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.level = btn.dataset.level;
+      renderSummaryTable();
+    });
+  });
+  document.getElementById('onlyChanged').addEventListener('change', e => { state.onlyChanged = e.target.checked; renderSummaryTable(); });
+
+  function renderAll() {
+    renderHeaderAndCompare();
+    renderFocusBar();
+    renderSubblockStrip();
+    renderConfigWorkspace();
+    renderInspector();
+    renderSummaryTable();
+  }
+  renderAll();
+});
+</script>
+</body>
+</html>

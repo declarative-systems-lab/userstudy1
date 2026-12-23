@@ -1,0 +1,1170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Q2 · Propagate Subspecifications (On-Path ∩ / Off-Path ∪)</title>
+  <script defer src="q2_propagate_data.js"></script>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --border: #dfe5f0;
+      --text: #1b2432;
+      --muted: #5c6b82;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --amber-border: #fcd34d;
+      --green: #15803d;
+      --green-soft: #f0fdf4;
+      --green-border: #86efac;
+      --red: #b91c1c;
+      --red-soft: #fef2f2;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    header {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid #1e293b;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .brand-badge {
+      background: #2563eb;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+    .header-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+    }
+    .pill.verified {
+      background: #052e16;
+      color: #86efac;
+      border-color: #166534;
+    }
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 24px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .rule-banner {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .rule-steps {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .rule-chip {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+    }
+    .rule-chip.on { background: var(--primary-soft); color: var(--primary); border-color: #bfdbfe; }
+    .rule-chip.off { background: var(--amber-soft); color: var(--amber); border-color: var(--amber-border); }
+    .rule-chip.final { background: var(--green-soft); color: var(--green); border-color: var(--green-border); }
+    .arrow-sep { color: var(--muted); font-weight: 700; }
+
+    .mode-cards {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 1024px) {
+      .mode-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .mode-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+    }
+    .mode-card:hover {
+      border-color: #93c5fd;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);
+    }
+    .mode-card.active {
+      border-color: var(--primary);
+      background: #f8fbff;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.14);
+    }
+    .mode-card.final-card.active {
+      border-color: var(--green);
+      background: #f7fef9;
+      box-shadow: 0 4px 14px rgba(21, 128, 61, 0.14);
+    }
+    .mode-title {
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .mode-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .mini-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: #3730a3;
+    }
+    .mini-tag.green { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border); }
+    .mini-tag.amber { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-border); }
+    .mini-tag.blue { background: var(--primary-soft); color: var(--primary); border: 1px solid #bfdbfe; }
+    .mini-tag.purple { background: var(--purple-soft); color: var(--purple); border: 1px solid #ddd6fe; }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 1024px) {
+      .overview-grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .topo-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .branch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+    }
+    .dev-branch-box {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      background: #fafcff;
+    }
+    .dev-branch-box.on {
+      border-color: #93c5fd;
+      background: #f0f7ff;
+    }
+    .dev-branch-box.off {
+      border-color: var(--amber-border);
+      background: #fffdf5;
+    }
+    .dev-branch-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+    .branch-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .b-pill {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      color: var(--text);
+    }
+    .b-op {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      align-self: center;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .seg-group {
+      display: inline-flex;
+      background: #eef2f7;
+      padding: 3px;
+      border-radius: 8px;
+      gap: 3px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+    .filter-checks {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .filter-checks label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th {
+      background: #f8fafc;
+      color: var(--muted);
+      font-weight: 700;
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #edf2f7;
+      vertical-align: top;
+    }
+    tr.data-row {
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+    tr.data-row:hover { background: #f8fbff; }
+    tr.data-row.selected { background: #eff6ff; }
+    tr.data-row.relaxed td:first-child { border-left: 3px solid var(--green); }
+    .mono { font-family: var(--mono); }
+    .cmd-text {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #0f172a;
+      display: block;
+    }
+    .tgt-id {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      word-break: break-all;
+    }
+    .val-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 12px;
+      background: #f1f5f9;
+      color: #334155;
+      white-space: nowrap;
+    }
+    .val-badge.unr {
+      background: #ecfdf5;
+      color: #047857;
+    }
+    .val-badge.relaxed-val {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+    .val-badge.s4-tight {
+      background: #fef2f2;
+      color: #991b1b;
+      text-decoration: line-through;
+      text-decoration-color: rgba(153, 27, 27, 0.45);
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1100px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+    }
+    .dev-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .dev-tab {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dev-tab.active {
+      background: #0f172a;
+      color: #fff;
+      border-color: #0f172a;
+    }
+    .config-box {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: #fcfdff;
+      overflow: hidden;
+      font-family: var(--mono);
+      font-size: 12.5px;
+    }
+    .cfg-line {
+      display: grid;
+      grid-template-columns: 36px 1fr;
+      padding: 3px 10px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .cfg-line.has-target {
+      background: #f8fbff;
+    }
+    .cfg-line.is-relaxed {
+      background: #f0fdf4;
+    }
+    .cfg-num {
+      color: #94a3b8;
+      user-select: none;
+      text-align: right;
+      padding-right: 10px;
+    }
+    .cfg-code {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .cfg-chips {
+      margin-top: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-family: var(--sans);
+    }
+    .cfg-chip {
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .cfg-chip.line-chip {
+      background: var(--purple-soft);
+      color: var(--purple);
+      border-color: #ddd6fe;
+    }
+    .cfg-chip.field-chip {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: #bfdbfe;
+    }
+    .cfg-chip.selected-chip {
+      outline: 2px solid #0f172a;
+      outline-offset: 1px;
+    }
+    .cfg-chip .diff-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #16a34a;
+    }
+
+    .inspector {
+      position: sticky;
+      top: 14px;
+    }
+    .compare-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 10px 0 14px;
+    }
+    .cmp-card {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      background: #fafcff;
+    }
+    .cmp-card.new-card {
+      border-color: var(--green-border);
+      background: var(--green-soft);
+    }
+    .cmp-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .cmp-val {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .step-card {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    .step-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .step-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      margin-bottom: 5px;
+      font-size: 12px;
+    }
+    .step-row.on { background: #eff6ff; }
+    .step-row.off { background: #fffbeb; }
+    .step-row.res { background: #f1f5f9; font-weight: 700; }
+    details.smt-box {
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #f8fafc;
+      font-size: 12px;
+    }
+    details.smt-box summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    details.smt-box pre {
+      margin: 8px 0 0;
+      white-space: pre-wrap;
+      word-break: break-all;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #1e293b;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <a href="index.html" style="color:#93c5fd;text-decoration:none;font-size:13px;font-weight:600;padding:4px 9px;border-radius:7px;border:1px solid #334155;background:#1e293b;">← 返回主界面</a>
+    <span>SpecLens</span>
+    <span class="brand-badge">Q2 PROPAGATE VIEW</span>
+    <span style="font-weight:400;color:#cbd5e1;font-size:13.5px;">分 Propagate 子规约（On-Path ∩ · Off-Path ∪ · 跨选路 ∩）</span>
+  </div>
+  <div class="header-meta" id="headerMeta"></div>
+</header>
+
+<div class="container">
+  <section class="rule-banner">
+    <div class="rule-steps">
+      <span style="font-weight:700;color:#0f172a;">聚合规则：</span>
+      <span class="rule-chip on">① 同 Propagate · On-Path 设备 → 求交集 (∩)</span>
+      <span class="arrow-sep">+</span>
+      <span class="rule-chip off">② 同 Propagate · Off-Path 设备 → 求并集 (∪)</span>
+      <span class="arrow-sep">⇒</span>
+      <span class="rule-chip">③ 单条 Propagate 子规约 Ψ<sub>P</sub> = (∩<sub>on</sub>) ∩ (∪<sub>off</sub>)</span>
+      <span class="arrow-sep">⇒</span>
+      <span class="rule-chip final">④ 最终 Subspec = ∩<sub>P</sub> Ψ<sub>P</sub></span>
+    </div>
+    <div style="font-size:12px;color:var(--muted);" id="ruleSummary"></div>
+  </section>
+
+  <section class="mode-cards" id="modeCards"></section>
+
+  <section class="overview-grid">
+    <div class="card topo-wrap">
+      <h2>
+        <span>Q2 网络拓扑</span>
+        <span id="topoLegend" style="font-size:11.5px;font-weight:500;color:var(--muted);"></span>
+      </h2>
+      <svg id="topoSvg" viewBox="0 0 430 225" role="img" aria-label="Q2 Topology: X, S, A, B, D"></svg>
+      <div id="faultInfo" style="margin-top:8px;font-size:12px;color:var(--muted);"></div>
+    </div>
+    <div class="card">
+      <h2>
+        <span id="branchPanelTitle">设备角色与兼容 Symbolic Route 分支</span>
+        <span id="branchPanelHint" style="font-size:12px;font-weight:500;color:var(--muted);"></span>
+      </h2>
+      <div class="branch-grid" id="branchGrid"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>
+      <span>全部子规约总览与对比（Stage 4 原交集 vs. 分 Propagate 规则）</span>
+      <span id="tableCount" style="font-size:12px;font-weight:600;color:var(--muted);"></span>
+    </h2>
+    <div class="toolbar">
+      <div class="seg-group" id="levelSwitch">
+        <button class="seg-btn active" data-level="line">Line-level (14)</button>
+        <button class="seg-btn" data-level="field">Field-level (29)</button>
+        <button class="seg-btn" data-level="all">全部 (43)</button>
+      </div>
+      <div class="filter-checks">
+        <label><input type="checkbox" id="onlyChanged"> 仅显示相对原 Stage 4 放宽的项</label>
+        <span>按配置 Owner 筛选：</span>
+        <div class="seg-group" id="ownerFilter"></div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Owner</th>
+            <th>配置命令 / Target</th>
+            <th>原 Stage 4 (全分支 ∩)</th>
+            <th>Propagate #1<br>D → X</th>
+            <th>Propagate #2<br>D → A → X</th>
+            <th>Propagate #3<br>D → B → X</th>
+            <th>最终 Subspec<br>(∩ 3 Propagates)</th>
+            <th>对比</th>
+          </tr>
+        </thead>
+        <tbody id="summaryTbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="workspace-grid">
+    <div class="card">
+      <h2>
+        <span id="cfgHeading">设备配置与当前视图子规约</span>
+        <span style="font-size:12px;font-weight:500;color:var(--muted);">
+          <span class="mini-tag purple">Line-level</span>
+          <span class="mini-tag blue">Field-level</span>
+          <span class="mini-tag green">● 较原 Stage 4 放宽</span>
+        </span>
+      </h2>
+      <div class="dev-tabs" id="devTabs"></div>
+      <div class="config-box" id="configBox"></div>
+    </div>
+    <div class="card inspector" id="inspectorCard">
+      <h2><span>推导详情（Derivation Inspector）</span></h2>
+      <div id="inspectorBody"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+  const DATA = window.Q2_PROPAGATE_DATA;
+  if (!DATA) {
+    document.body.innerHTML = '<p style="padding:24px;color:#b91c1c;">未加载到 q2_propagate_data.js，请先运行 build_q2_propagate.py。</p>';
+    return;
+  }
+
+  const state = {
+    view: 'final', // 'final' or path.id
+    level: 'line', // 'line' | 'field' | 'all'
+    onlyChanged: false,
+    owner: 'all',
+    device: 'a',
+    selectedTarget: DATA.stats.changed_lines[0] || Object.keys(DATA.targets)[0],
+  };
+
+  // Map target -> source command line text & line number
+  const targetCmdMap = {};
+  for (const [dev, rows] of Object.entries(DATA.configs)) {
+    for (const row of rows) {
+      if (row.key) {
+        targetCmdMap[row.key] = { dev, number: row.number, text: row.text.trim() };
+      }
+      for (const f of row.fields || []) {
+        targetCmdMap[f] = { dev, number: row.number, text: row.text.trim() };
+      }
+    }
+  }
+  // Fallback for fields not directly listed in row.fields (e.g., __enable, __length)
+  for (const [tgt, rec] of Object.entries(DATA.targets)) {
+    if (!targetCmdMap[tgt]) {
+      const sc = rec.source_command && rec.source_command.source;
+      if (sc && sc.command) {
+        targetCmdMap[tgt] = { dev: rec.owner, number: sc.line || '?', text: sc.command.trim() };
+      } else {
+        // try matching parent line
+        const parentLine = tgt.split('__').slice(0, -1).join('__');
+        for (const k of Object.keys(targetCmdMap)) {
+          if (tgt.startsWith(k + '__')) {
+            targetCmdMap[tgt] = targetCmdMap[k];
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  const PATH_BY_ID = Object.fromEntries(DATA.paths.map(p => [p.id, p]));
+
+  function escapeHtml(s) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function currentValForTarget(rec, viewId) {
+    if (viewId === 'final') return rec.final;
+    const pr = rec.per_path.find(p => p.path_id === viewId);
+    return pr ? pr.path_subspec : null;
+  }
+
+  function shortFieldSuffix(tgt) {
+    const parts = tgt.split('__');
+    return parts[parts.length - 1];
+  }
+
+  function renderHeader() {
+    const st = DATA.stats;
+    document.getElementById('headerMeta').innerHTML = `
+      <span class="pill">Flow: D → 5.5.5.5/32 → X (k ≤ 2)</span>
+      <span class="pill">Lines: ${st.total_lines} · Fields: ${st.total_fields}</span>
+      <span class="pill verified">✓ ${st.z3_verified_expressions} 项公式 Z3 UNSAT 等价验证</span>
+    `;
+    document.getElementById('ruleSummary').innerHTML = `
+      较原 Stage 4 放宽：<b>${st.changed_lines.length}</b> 条配置行 / <b>${st.changed_fields.length}</b> 个字段 ·
+      逐设备 off-path 并集与全局 off-path 并集：<b>${st.all_per_dev_eq_all_off ? '100% 等价' : '存在差异'}</b>
+    `;
+  }
+
+  function renderModeCards() {
+    const st = DATA.stats;
+    const cards = [
+      {
+        id: 'final',
+        isFinal: true,
+        title: 'Final Subspec (∩ All Propagates)',
+        tag: `${st.changed_lines.length} 行 / ${st.changed_fields.length} 字段放宽`,
+        tagClass: 'green',
+        sub: '将 3 条选路各自的子规约再求交集，并与原 Stage 4 全分支交集对比',
+      },
+      ...DATA.paths.map(p => ({
+        id: p.id,
+        isFinal: false,
+        title: `Propagate #${p.priority_rank}: ${p.label}`,
+        tag: p.includes_no_failure ? '主路径 (含无故障)' : '备份路径',
+        tagClass: p.includes_no_failure ? 'blue' : 'amber',
+        sub: `On-path (∩): ${p.on_path.map(x => x.toUpperCase()).join(', ')} · Off-path (∪): ${p.off_path.map(x => x.toUpperCase()).join(', ')}`,
+      })),
+    ];
+
+    const wrap = document.getElementById('modeCards');
+    wrap.innerHTML = cards.map(c => `
+      <button class="mode-card ${c.isFinal ? 'final-card' : ''} ${state.view === c.id ? 'active' : ''}" data-view="${c.id}">
+        <div class="mode-title">
+          <span>${escapeHtml(c.title)}</span>
+          <span class="mini-tag ${c.tagClass}">${escapeHtml(c.tag)}</span>
+        </div>
+        <div class="mode-sub">${escapeHtml(c.sub)}</div>
+      </button>
+    `).join('');
+
+    wrap.querySelectorAll('.mode-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.view = btn.dataset.view;
+        renderAll();
+      });
+    });
+  }
+
+  function renderTopologyAndBranches() {
+    const svg = document.getElementById('topoSvg');
+    const nodes = {
+      x: { x: 75, y: 110, label: 'X', sub: 'Origin (Target)' },
+      s: { x: 75, y: 185, label: 'S', sub: 'Backup Origin' },
+      a: { x: 215, y: 45, label: 'A', sub: 'Transit' },
+      b: { x: 215, y: 155, label: 'B', sub: 'Transit' },
+      d: { x: 355, y: 110, label: 'D', sub: 'Ingress' },
+    };
+    const links = [
+      ['d', 'x', 'd_x'],
+      ['a', 'd', 'a_d'],
+      ['a', 'x', 'a_x'],
+      ['a', 's', 'a_s'],
+      ['b', 'd', 'b_d'],
+      ['b', 'x', 'b_x'],
+      ['b', 's', 'b_s'],
+    ];
+
+    const activePath = state.view === 'final' ? null : PATH_BY_ID[state.view];
+    const onSet = new Set(activePath ? activePath.on_path : []);
+    const pathEdges = new Set();
+    if (activePath) {
+      for (let i = 0; i < activePath.path.length - 1; i++) {
+        const pair = [activePath.path[i], activePath.path[i + 1]].sort().join('_');
+        pathEdges.add(pair);
+      }
+    }
+    const downLinks = new Set(activePath ? activePath.required_down : []);
+
+    let linksHtml = '';
+    for (const [u, v, lid] of links) {
+      const n1 = nodes[u], n2 = nodes[v];
+      const isOnEdge = pathEdges.has(lid);
+      const isDown = downLinks.has(lid);
+      const stroke = isOnEdge ? '#2563eb' : (isDown ? '#ef4444' : '#cbd5e1');
+      const width = isOnEdge ? 4 : (isDown ? 2.5 : 2);
+      const dash = isDown ? 'stroke-dasharray="5 4"' : '';
+      linksHtml += `<line x1="${n1.x}" y1="${n1.y}" x2="${n2.x}" y2="${n2.y}" stroke="${stroke}" stroke-width="${width}" ${dash} />`;
+      if (isDown) {
+        const mx = (n1.x + n2.x) / 2, my = (n1.y + n2.y) / 2;
+        linksHtml += `<rect x="${mx - 17}" y="${my - 9}" width="34" height="17" rx="4" fill="#fef2f2" stroke="#fca5a5" />`;
+        linksHtml += `<text x="${mx}" y="${my + 3}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#b91c1c">DOWN</text>`;
+      }
+    }
+
+    let nodesHtml = '';
+    for (const [id, n] of Object.entries(nodes)) {
+      const isOn = activePath && onSet.has(id);
+      const isOff = activePath && !onSet.has(id);
+      const fill = isOn ? '#2563eb' : (isOff ? '#fffbeb' : '#ffffff');
+      const stroke = isOn ? '#1d4ed8' : (isOff ? '#d97706' : '#64748b');
+      const textFill = isOn ? '#ffffff' : '#0f172a';
+      const badge = isOn ? '∩' : (isOff ? '∪' : '');
+      nodesHtml += `
+        <g style="cursor:pointer" data-dev="${id}">
+          <circle cx="${n.x}" cy="${n.y}" r="22" fill="${fill}" stroke="${stroke}" stroke-width="2.5" />
+          <text x="${n.x}" y="${n.y + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="${textFill}">${n.label}</text>
+          ${badge ? `<circle cx="${n.x + 18}" cy="${n.y - 16}" r="9" fill="${isOn ? '#1e40af' : '#d97706'}" /><text x="${n.x + 18}" y="${n.y - 12.5}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${badge}</text>` : ''}
+          <text x="${n.x}" y="${n.y + 34}" text-anchor="middle" font-size="10.5" fill="#64748b">${n.sub}</text>
+        </g>
+      `;
+    }
+    svg.innerHTML = linksHtml + nodesHtml;
+    svg.querySelectorAll('g[data-dev]').forEach(g => {
+      g.addEventListener('click', () => {
+        state.device = g.dataset.dev;
+        renderConfigWorkspace();
+      });
+    });
+
+    const legend = document.getElementById('topoLegend');
+    const faultInfo = document.getElementById('faultInfo');
+    const branchTitle = document.getElementById('branchPanelTitle');
+    const branchHint = document.getElementById('branchPanelHint');
+    const branchGrid = document.getElementById('branchGrid');
+
+    if (!activePath) {
+      legend.textContent = '全局视图：3 条选路结果求交集';
+      faultInfo.innerHTML = '覆盖全部 <b>k ≤ 2</b> 链路故障（<code>D→X</code> ∪ <code>D→A→X</code> ∪ <code>D→B→X</code>）。点击上方任意 Propagate 卡片可查看该选路下的 on-path ∩ / off-path ∪ 详情。';
+      branchTitle.textContent = '3 条 Propagate 的设备分工总览';
+      branchHint.textContent = '最终 Subspec = Ψ(D→X) ∩ Ψ(D→A→X) ∩ Ψ(D→B→X)';
+      branchGrid.innerHTML = DATA.paths.map(p => `
+        <div class="dev-branch-box">
+          <div class="dev-branch-head">
+            <span>#${p.priority_rank} ${escapeHtml(p.label)}</span>
+            <span class="mini-tag ${p.includes_no_failure ? 'blue' : 'amber'}">${p.includes_no_failure ? '主路径' : '备路径'}</span>
+          </div>
+          <div style="font-size:12px;margin-bottom:4px;">
+            <b style="color:var(--primary);">On-path (∩):</b>
+            ${p.on_path.map(d => `<span class="b-pill">${d.toUpperCase()}:${p.device_branches[d].branches.map(b => b.branch_name).join(',')}</span>`).join(' ')}
+          </div>
+          <div style="font-size:12px;">
+            <b style="color:var(--amber);">Off-path (∪):</b>
+            ${p.off_path.map(d => `<span class="b-pill">${d.toUpperCase()}:(${p.device_branches[d].branches.map(b => b.branch_name).join(' ∪ ')})</span>`).join(' ')}
+          </div>
+        </div>
+      `).join('');
+    } else {
+      legend.innerHTML = '<span style="color:var(--primary);font-weight:700;">● 蓝 = On-path (∩)</span> · <span style="color:var(--amber);font-weight:700;">● 橙 = Off-path (∪)</span>';
+      const upStr = activePath.required_up.length ? `必需 UP: <code>${activePath.required_up.join(', ')}</code>` : '';
+      const downStr = activePath.required_down.length ? `必需 DOWN: <code>${activePath.required_down.join(', ')}</code>` : '无必需故障（含无故障）';
+      faultInfo.innerHTML = `<b>故障条件：</b> ${downStr}${upStr ? ' · ' + upStr : ''}`;
+      branchTitle.textContent = `${activePath.label} · 各设备角色与兼容分支`;
+      branchHint.textContent = 'On-path 设备分支求交 (∩)；Off-path 设备兼容分支求并 (∪)';
+      branchGrid.innerHTML = DATA.device_order.map(dev => {
+        const info = activePath.device_branches[dev];
+        const isOn = info.role === 'on_path';
+        const op = isOn ? '∩' : '∪';
+        const pills = info.branches
+          .map(b => `<span class="b-pill">${escapeHtml(b.branch_name)}</span>`)
+          .join(`<span class="b-op">${op}</span>`);
+        return `
+          <div class="dev-branch-box ${isOn ? 'on' : 'off'}">
+            <div class="dev-branch-head">
+              <span>Router ${dev.toUpperCase()}</span>
+              <span class="mini-tag ${isOn ? 'blue' : 'amber'}">${isOn ? 'ON-PATH · ∩' : 'OFF-PATH · ∪'}</span>
+            </div>
+            <div class="branch-pills">${pills}</div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  function renderOwnerFilters() {
+    const wrap = document.getElementById('ownerFilter');
+    const items = ['all', ...DATA.device_order];
+    wrap.innerHTML = items.map(o => `
+      <button class="seg-btn ${state.owner === o ? 'active' : ''}" data-owner="${o}">${o === 'all' ? '全部' : o.toUpperCase()}</button>
+    `).join('');
+    wrap.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.owner = btn.dataset.owner;
+        renderSummaryTable();
+        renderOwnerFilters();
+      });
+    });
+  }
+
+  function badgeHtml(obj, extraClass = '') {
+    if (!obj) return '<span style="color:#94a3b8;">—</span>';
+    const cls = extraClass || (obj.unrestricted ? 'unr' : '');
+    return `<span class="val-badge ${cls}">${escapeHtml(obj.summary)}</span>`;
+  }
+
+  function renderSummaryTable() {
+    const rows = Object.values(DATA.targets).filter(r => {
+      if (state.level !== 'all' && r.level !== state.level) return false;
+      if (state.onlyChanged && r.same_as_stage4) return false;
+      if (state.owner !== 'all' && r.owner !== state.owner) return false;
+      return true;
+    });
+    // Sort: relaxed first, then owner order, then level, then target
+    const ownerIdx = Object.fromEntries(DATA.device_order.map((d, i) => [d, i]));
+    rows.sort((a, b) => {
+      if (a.same_as_stage4 !== b.same_as_stage4) return a.same_as_stage4 ? 1 : -1;
+      if (ownerIdx[a.owner] !== ownerIdx[b.owner]) return ownerIdx[a.owner] - ownerIdx[b.owner];
+      if (a.level !== b.level) return a.level === 'line' ? -1 : 1;
+      return a.target.localeCompare(b.target);
+    });
+
+    document.getElementById('tableCount').textContent = `显示 ${rows.length} 项（绿色左侧边条 = 相对原 Stage 4 放宽）`;
+    const tbody = document.getElementById('summaryTbody');
+    tbody.innerHTML = rows.map(r => {
+      const cmd = targetCmdMap[r.target];
+      const isRelaxed = !r.same_as_stage4;
+      const pCells = r.per_path.map(pr => `<td>${badgeHtml(pr.path_subspec)}</td>`).join('');
+      return `
+        <tr class="data-row ${isRelaxed ? 'relaxed' : ''} ${state.selectedTarget === r.target ? 'selected' : ''}" data-target="${escapeHtml(r.target)}">
+          <td>
+            <b>${r.owner.toUpperCase()}</b><br>
+            <span class="mini-tag ${r.level === 'line' ? 'purple' : 'blue'}">${r.level}</span>
+          </td>
+          <td>
+            ${cmd ? `<span class="cmd-text">L${cmd.number}: ${escapeHtml(cmd.text)}</span>` : ''}
+            <span class="tgt-id">${escapeHtml(r.target)}</span>
+          </td>
+          <td>${badgeHtml(r.stage4, isRelaxed ? 's4-tight' : '')}</td>
+          ${pCells}
+          <td>${badgeHtml(r.final, isRelaxed ? 'relaxed-val' : '')}</td>
+          <td>${isRelaxed ? '<span class="mini-tag green">放宽 ✨</span>' : '<span style="color:#94a3b8;font-size:12px;">不变</span>'}</td>
+        </tr>
+      `;
+    }).join('');
+
+    tbody.querySelectorAll('tr.data-row').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const tgt = tr.dataset.target;
+        state.selectedTarget = tgt;
+        state.device = DATA.targets[tgt].owner;
+        renderSummaryTable();
+        renderConfigWorkspace();
+        renderInspector();
+      });
+    });
+  }
+
+  function renderConfigWorkspace() {
+    const viewLabel = state.view === 'final' ? 'Final Subspec (∩ All Propagates)' : PATH_BY_ID[state.view].label;
+    document.getElementById('cfgHeading').textContent = `设备 ${state.device.toUpperCase()} 配置 · 当前显示：${viewLabel}`;
+
+    const tabs = document.getElementById('devTabs');
+    tabs.innerHTML = DATA.device_order.map(dev => {
+      const changedCount = Object.values(DATA.targets).filter(r => r.owner === dev && !r.same_as_stage4 && r.level === 'line').length;
+      const roleTag = state.view !== 'final'
+        ? (PATH_BY_ID[state.view].on_path.includes(dev) ? ' (∩)' : ' (∪)')
+        : '';
+      return `
+        <button class="dev-tab ${state.device === dev ? 'active' : ''}" data-dev="${dev}">
+          <span>${dev.toUpperCase()}${roleTag}</span>
+          ${changedCount ? `<span class="mini-tag green">+${changedCount} 放宽</span>` : ''}
+        </button>
+      `;
+    }).join('');
+    tabs.querySelectorAll('.dev-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.device = btn.dataset.dev;
+        renderConfigWorkspace();
+      });
+    });
+
+    const rows = DATA.configs[state.device] || [];
+    const box = document.getElementById('configBox');
+    box.innerHTML = rows.map(row => {
+      const chips = [];
+      let lineRelaxed = false;
+      if (row.key && DATA.targets[row.key]) {
+        const rec = DATA.targets[row.key];
+        const val = currentValForTarget(rec, state.view);
+        if (!rec.same_as_stage4) lineRelaxed = true;
+        chips.push(`
+          <button class="cfg-chip line-chip ${state.selectedTarget === row.key ? 'selected-chip' : ''}" data-target="${escapeHtml(row.key)}">
+            ${!rec.same_as_stage4 ? '<span class="diff-dot"></span>' : ''}
+            <span>Line: ${escapeHtml(val ? val.summary : '—')}</span>
+          </button>
+        `);
+      }
+      // Also list all fields belonging to this line (from DATA.targets prefix match + row.fields)
+      const fieldSet = new Set(row.fields || []);
+      if (row.key) {
+        for (const [k, rec] of Object.entries(DATA.targets)) {
+          if (rec.level === 'field' && k.startsWith(row.key + '__')) fieldSet.add(k);
+        }
+      }
+      for (const f of [...fieldSet].sort()) {
+        const rec = DATA.targets[f];
+        if (!rec) continue;
+        const val = currentValForTarget(rec, state.view);
+        if (!rec.same_as_stage4) lineRelaxed = true;
+        chips.push(`
+          <button class="cfg-chip field-chip ${state.selectedTarget === f ? 'selected-chip' : ''}" data-target="${escapeHtml(f)}">
+            ${!rec.same_as_stage4 ? '<span class="diff-dot"></span>' : ''}
+            <span>${escapeHtml(shortFieldSuffix(f))}: ${escapeHtml(val ? val.summary : '—')}</span>
+          </button>
+        `);
+      }
+      return `
+        <div class="cfg-line ${chips.length ? 'has-target' : ''} ${lineRelaxed ? 'is-relaxed' : ''}">
+          <div class="cfg-num">${row.number}</div>
+          <div class="cfg-code">${escapeHtml(row.text)}${chips.length ? `<div class="cfg-chips">${chips.join('')}</div>` : ''}</div>
+        </div>
+      `;
+    }).join('');
+
+    box.querySelectorAll('.cfg-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.selectedTarget = btn.dataset.target;
+        renderSummaryTable();
+        renderConfigWorkspace();
+        renderInspector();
+      });
+    });
+  }
+
+  function renderInspector() {
+    const rec = DATA.targets[state.selectedTarget];
+    const body = document.getElementById('inspectorBody');
+    if (!rec) {
+      body.innerHTML = '<p style="color:var(--muted);">请选择左侧配置项或表格行查看详细推导过程。</p>';
+      return;
+    }
+    const cmd = targetCmdMap[rec.target];
+    const isRelaxed = !rec.same_as_stage4;
+
+    const pathCards = rec.per_path.map(pr => {
+      const onHtml = pr.on_path_branches.length
+        ? pr.on_path_branches.map(b => `
+            <div class="step-row on">
+              <span><b>On-path</b> <code>${escapeHtml(b.router.toUpperCase())}:${escapeHtml(b.branch_name)}</code></span>
+              <span>${badgeHtml(b)}</span>
+            </div>
+          `).join('') + (pr.on_path_branches.length > 1 ? `
+            <div class="step-row on" style="border:1px dashed #93c5fd;">
+              <span>↳ On-path 交集 (∩)</span>
+              <span>${badgeHtml(pr.on_path_intersection)}</span>
+            </div>` : '')
+        : `<div class="step-row" style="color:var(--muted);">On-path 设备未涉及该配置项</div>`;
+
+      const offHtml = pr.off_path_groups.length
+        ? pr.off_path_groups.map(g => `
+            <div class="step-row off">
+              <span><b>Off-path ${escapeHtml(g.device.toUpperCase())}</b> (∪): ${g.branches.map(b => `<code>${escapeHtml(b.branch_name)}</code>=${escapeHtml(b.summary)}`).join(' <b>∪</b> ')}</span>
+              <span>${badgeHtml(g.union)}</span>
+            </div>
+          `).join('')
+        : `<div class="step-row" style="color:var(--muted);">Off-path 设备未涉及该配置项</div>`;
+
+      return `
+        <div class="step-card" style="${state.view === pr.path_id ? 'border-color:var(--primary);box-shadow:0 0 0 2px rgba(37,99,235,0.12);' : ''}">
+          <div class="step-head">
+            <span>Propagate #${pr.priority_rank} · ${escapeHtml(pr.path_label)}</span>
+            <span>Ψ<sub>P</sub> = ${badgeHtml(pr.path_subspec)}</span>
+          </div>
+          ${onHtml}
+          ${offHtml}
+        </div>
+      `;
+    }).join('');
+
+    body.innerHTML = `
+      <div style="margin-bottom:8px;">
+        <span class="mini-tag ${rec.level === 'line' ? 'purple' : 'blue'}">${rec.level.toUpperCase()}</span>
+        <span class="mini-tag">Owner: ${rec.owner.toUpperCase()}</span>
+        ${isRelaxed ? '<span class="mini-tag green">较原 Stage 4 严格放宽 ✨</span>' : '<span class="mini-tag">与原 Stage 4 等价</span>'}
+      </div>
+      ${cmd ? `<div class="cmd-text" style="padding:7px 10px;background:#f8fafc;border:1px solid var(--border);border-radius:7px;margin-bottom:6px;">L${cmd.number}: ${escapeHtml(cmd.text)}</div>` : ''}
+      <div class="tgt-id" style="margin-bottom:10px;">${escapeHtml(rec.target)}</div>
+
+      <div class="compare-box">
+        <div class="cmp-card">
+          <div class="cmp-label">原 FMANO Stage 4（全分支 ∩）</div>
+          <div class="cmp-val">${escapeHtml(rec.stage4.summary)}</div>
+        </div>
+        <div class="cmp-card ${isRelaxed ? 'new-card' : ''}">
+          <div class="cmp-label">新规则 Final（∩ 3 Propagates）</div>
+          <div class="cmp-val" style="${isRelaxed ? 'color:var(--green);' : ''}">${escapeHtml(rec.final.summary)}</div>
+        </div>
+      </div>
+
+      <div style="font-weight:700;font-size:12.5px;margin-bottom:8px;color:var(--muted);">逐 Propagate 推导（On-path ∩ / Off-path ∪）</div>
+      ${pathCards}
+
+      <details class="smt-box">
+        <summary>查看 Z3 等价验证后的 SMT 公式</summary>
+        <pre>Stage 4 (全分支 ∩):
+${escapeHtml(rec.stage4.formula)}
+
+Final (∩ 3 Propagates):
+${escapeHtml(rec.final.formula)}
+
+${rec.per_path.map(pr => `${pr.path_label}:\n  ${pr.path_subspec ? pr.path_subspec.formula : '—'}`).join('\n')}</pre>
+      </details>
+    `;
+  }
+
+  // Bind toolbar events
+  document.querySelectorAll('#levelSwitch .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#levelSwitch .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.level = btn.dataset.level;
+      renderSummaryTable();
+    });
+  });
+  document.getElementById('onlyChanged').addEventListener('change', e => {
+    state.onlyChanged = e.target.checked;
+    renderSummaryTable();
+  });
+
+  function renderAll() {
+    renderHeader();
+    renderModeCards();
+    renderTopologyAndBranches();
+    renderOwnerFilters();
+    renderSummaryTable();
+    renderConfigWorkspace();
+    renderInspector();
+  }
+
+  renderAll();
+});
+</script>
+</body>
+</html>

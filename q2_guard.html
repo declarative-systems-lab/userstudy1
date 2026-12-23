@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Q2 · Assume-Guarantee Global Subspecs · SpecLens</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="data.js"></script>
+  <script defer src="q2_path_data.js"></script>
+  <script defer src="q2_english_ui.js"></script>
+  <script defer src="q2_guard_data.js"></script>
+  <script defer src="q2_guard_display.js"></script>
+  <script defer src="q2_guard_full.js"></script>
+  <style>
+    .header-links { margin-left: auto; flex-wrap: wrap; display: inline-flex; align-items: center; gap: 10px; font-size: 13px; }
+    .header-links a {
+      text-decoration: none;
+      color: #52618c;
+      background: #f0f2fb;
+      border: 1px solid #dce1ed;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-weight: 550;
+    }
+    .header-links a:hover { background: #e3e7f7; color: #303e92; }
+    .guard-intro {
+      grid-column: 1/-1;
+      padding:16px;
+      background:#fff;
+      border:1px solid #e0e5ef;
+      border-radius:10px;
+      container-type: inline-size;
+    }
+    .guard-map, .guard-question { min-width:0; }
+    .guard-question { border-left:1px solid #e0e5ef; padding:0 0 0 20px; }
+    .guard-question h2 { margin:0 0 6px; font-size:16px; line-height:1.35; color:#192f55; }
+    .guard-question .guard-specification { margin:0 0 5px; font-size:15px; font-weight:600; color:#233b61; }
+    .guard-intro p, .guard-note { margin: 0; font-size: 13px; line-height: 1.55; color: #526482; }
+    .guard-baseline .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+    .guard-baseline .tags span { font-size: 13px; }
+    .guard-baseline .task-instructions p { margin: 0 0 5px; }
+    .guard-baseline .task-instructions p:last-child { margin-bottom: 0; }
+    .guard-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 290px); gap: 12px 24px; align-items: start; }
+    .guard-controls { grid-column:1 / -1; min-width:0; }
+    .guard-overview-heading { margin:0; color:#233b61; font-size:16px; }
+    .guard-overview-heading button { font:inherit; font-weight:700; color:inherit; background:transparent; border:0; padding:0; cursor:pointer; }
+    .guard-overview-heading button[aria-pressed=true] { color:#304faf; }
+    .guard-overview-state { font-size:12px; font-weight:500; color:#647594; margin-left:5px; }
+    .guard-rib-toggle[hidden] { visibility:hidden; }
+    .guard-overview-bar { display:flex; align-items:center; justify-content:flex-start; gap:14px; margin-bottom:10px; }
+    .guard-rib-toggle { display:flex; align-items:center; gap:6px; margin-top:8px; color:#526482; font-size:12px; cursor:pointer; }
+    #propagation { display: flex; gap: 4px; background: #eff2f9; padding: 4px; border-radius: 8px; }
+    #propagation button {
+      flex: 1 1 0; white-space: nowrap; border: 1px solid transparent; padding: 6px 4px; font-size: 12px;
+      background: transparent; color: #4c607f; font-weight: 600; border-radius: 5px;
+    }
+    #propagation button:hover { background: #f9faff; }
+    #propagation button[aria-pressed=true] { background: white; color: #3e4cb2; border-color: #b7bee9; }
+    #topologyBox { margin: 0 auto; max-width: 460px; }
+    .q2-question #topologyBox svg { max-height: none; width: 100%; }
+    #topologyBox .node circle { fill:#fff; stroke:#b9c2de; stroke-width:3; }
+    #topologyBox .node.selected circle { stroke:#7452c7; stroke-width:6; }
+    .q2-question #topologyBox .node text { font-size:30px; fill:#3f4d74; }
+    .q2-question #topologyBox .topology-labels { font-size:25px; }
+    .q2-path-first #topologyBox .q2-as-labels { font-size:20px; }
+    .guard-diagram { position:relative; width:100%; max-width:1000px; margin:auto; }
+    .guard-route-strip { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px 12px; align-items:center; margin:8px 0; }
+    .guard-route-strip[hidden] { display:none; }
+    .guard-mini-route { display:flex; align-items:center; gap:5px; min-width:0; font-size:clamp(9px, .7vw, 11px); color:#405577; }
+    .guard-mini-route .guard-router-label { flex:none; width:18px; font-weight:700; color:#345984; }
+    .guard-mini-route table { width:auto; min-width:0; table-layout:fixed; border-collapse:collapse; text-align:left; white-space:nowrap; background:#fff; }
+    .guard-mini-route th,.guard-mini-route td { padding:2px 3px; border:1px solid #b9c6d8; vertical-align:top; }
+    .guard-mini-route th { background:#f0f1f3; font-weight:600; }
+    .guard-mini-route[data-router="x"] thead,.guard-mini-route[data-router="s"] thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+    .guard-mini-route tr.active { background:#e8f5ed; }
+    .guard-mini-route.empty { visibility:hidden; }
+    #topologyBox .guard-block-link { stroke: #c93838; stroke-width: 2.7; stroke-dasharray: 5 3; }
+    #topologyBox .guard-block-link { stroke-width: 7; stroke-dasharray: 16 11; }
+    #topologyBox .q2-forward-overlay { stroke-width: 8; }
+    #topologyBox .q2-fault-link > path.link:not(.q2-forward-overlay):not(.guard-block-link) { stroke-width: 5; }
+    #topologyBox .q2-fault-link.down > .link { stroke-dasharray: 14 10; }
+    #topologyBox .q2-fault-link.down .q2-down-cross { stroke-width: 8; }
+    #defenses[hidden] { display: none; }
+    #defenses { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .defense { padding: 14px; border-radius: 8px; background: var(--wash); }
+    .protect { --ink: #09694b; }
+    .block { --ink: #963030; }
+    .protect, #configuration[data-role=protect], #devices[data-role=protect] { --wash: #eff9f4; --line: #009e70; }
+    .block, #configuration[data-role=block], #devices[data-role=block] { --wash: #fff1f1; --line: #c93838; }
+    .defense h2 { display: flex; gap: 9px; align-items: center; color: var(--ink); font-size: 16px; margin: 0 0 10px; }
+    .defense h2::before { content: ''; width: 30px; border-top: 3px solid var(--line); }
+    .defense.block h2::before { border-top-style: dashed; }
+    .defense p { color: #344660; margin: 5px 0; }
+    .defense strong { color: var(--ink); }
+    .defense details { margin-top: 10px; color: var(--ink); font-size: 12px; }
+    .defense summary { cursor: pointer; font-weight: 600; }
+    .defense button { display: block; width: 100%; text-align: left; color: #344660; background: white;
+      margin-top: 5px; font-size: 12px; padding: 6px; border-radius: 5px; border: 1px solid transparent; }
+    .defense button:hover, .defense button:focus-visible { border-color: var(--line); }
+    .defense button b { color: var(--ink); }
+    .defense .competitor-choice { display: inline-block; width: auto; padding: 6px 9px; margin: 4px 5px 4px 0; border: 1px solid #e5bcbc; font-weight: 600; }
+    .defense .competitor-choice[aria-pressed=true] { background: #c93838; color: white; border-color: #c93838; }
+    .protect .competitor-choice { color:var(--ink); border-color:#a4d9bf; }
+    .protect .competitor-choice[aria-pressed=true] { background:var(--ink); border-color:var(--ink); }
+    #configuration .row.route-hit { background:var(--wash); }
+    #devices button.route-hit { box-shadow:inset 0 -2px var(--line); }
+
+    .guard-map { container-type: inline-size; }
+    @container (max-width: 620px) { #propagation button { font-size:11px; padding-inline:1px; } }
+    @container (max-width: 850px) {
+      .guard-overview { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .guard-map { width: 100%; margin: auto; }
+      .guard-question { border-left:0; border-top:1px solid #e0e5ef; padding:16px 0 0; }
+    }
+    @container (max-width: 510px) {
+      #defenses { grid-template-columns: 1fr; gap: 8px; }
+      #propagation button { font-size: 12px; }
+      .guard-route-strip { grid-template-columns: 1fr; }
+    }
+    .q2-path-first .study-layout .workspace { margin: 0; }
+    .workspace > * { min-width: 0; }
+    .panel-heading { align-items: center; padding: 15px 18px; }
+    .panel-heading h2 { margin: 0; }
+    .config-panel .configuration-controls { flex-wrap: wrap; gap: 6px 14px; font-size: 13px; }
+    #devices { padding: 13px 18px 0; align-items: center; }
+    #counts { font-size: 12px; }
+    .legend { padding: 12px 18px; gap: 6px; border-bottom: 1px solid #edf0f5; }
+    #configuration { padding-top: 8px; }
+    .config-field.active { outline: 2px solid #4f5fbb; }
+    #legend[hidden] { display: none; }
+    #tooltip { width:min(520px, calc(100vw - 24px)); font-size:13px; line-height:1.5; }
+    #tooltip .q2-english-actions { flex-wrap: wrap; }
+    #tooltip .manual-text { overflow-wrap: anywhere; }
+    #tooltip .extra-fields { margin-top: 10px; color: #536680; }
+    #tooltip .extra-fields button { margin: 3px; border: 0; background: #edf3fa; padding: 4px 7px; color: #28578a; border-radius: 4px; }
+    #tooltip .extra-fields button[aria-pressed=true] { background: #314e8e; color: white; }
+    .source > summary { color: #304c76; font-weight: 600; cursor: pointer; }
+    .row.cfg-comment code { color: #5b6b82; }
+    .guard-formula-label { color: #526482; font-size: 11px; font-weight: 600; margin-bottom: 5px; }
+    #tooltip .path-intersection > summary { font-weight:600; color:#405577; }
+    .path-constraint { margin-top:8px; padding:8px 10px; background:#f5f7fc; border-radius:6px; color:#27334a; }
+    .path-constraint h3 { margin:0 0 4px; font-size:13px; color:#405577; }
+    .intersection-symbol { text-align:center; margin:4px 0 -4px; font-size:16px; }
+    #tooltip .guard-formula { white-space: pre-wrap; overflow-wrap: anywhere; margin: 5px 0; }
+    .guard-unrestricted-note { display: block; color: #8490a3; font-size: 0.9em; margin-top: 3px; }
+    .ag-contention-box {
+      margin-top: 10px; padding: 8px 10px; border-radius: 6px;
+      background: #fffbeb; border: 1px solid #fde68a; font-size: 12px; line-height: 1.5;
+    }
+    .ag-contention-box strong { color: #92400e; }
+    .ag-contention-line { margin-top: 3px; color: #344660; }
+    .ag-contention-line b.good { color: #09694b; }
+    .ag-contention-line b.rival { color: #b91c1c; }
+    .ag-prov-list { margin-top: 10px; padding-top: 8px; border-top: 1px solid #e2e8f0; font-size: 11.5px; }
+    .ag-prov-atom { margin-top: 6px; padding: 6px 8px; border-radius: 5px; background: #f8fafc; border: 1px solid #e2e8f0; }
+    .ag-prov-atom code { display: block; word-break: break-all; color: #1e3a5f; margin-bottom: 3px; }
+    .ag-prov-src { color: #536680; font-size: 11px; }
+    .legend { color: #536680; }
+    .q2-question main > .source { margin: 0; }
+    .source .q2-table-wrap { margin-top: 12px; }
+    #routeTable { container-type: inline-size; container-name: routes; }
+    .q2-router-name::before { display: none; }
+    @media(max-width: 960px) {
+      header { gap: 10px; flex-wrap: wrap; height: auto; padding: 12px; }
+      .header-links { margin-left: 0; }
+    }
+    @media(max-width: 600px) {
+      .guard-intro { padding: 14px; }
+      #devices { padding-inline: 10px; gap: 4px; }
+      #devices button { min-width: 40px; padding: 7px 9px; }
+      .row { grid-template-columns: 36px minmax(0,1fr); padding-left: 0; }
+      .header-links a { font-size: 12px; }
+    }
+    .q2-path-first .study-layout:not(.reading-mode) .config-panel { min-height: 0; }
+    .config-panel > #configuration { position: static; max-height: clamp(390px, 62vh, 720px); }
+    .q2-bgp-grid tbody { cursor: pointer; }
+    .q2-bgp-grid tbody.active-device th .q2-router-name b { color: #215f9f; }
+    @media (min-width: 821px) {
+      .q2-question .study-layout:not(.reading-mode):not(.sidebar-collapsed) { grid-template-columns:130px minmax(0,1fr); }
+      .q2-question .question-sidebar .questions button { padding-left:8px; padding-right:8px; }
+      .q2-question .study-layout:not(.reading-mode).sidebar-collapsed { grid-template-columns:44px minmax(0,1fr); gap:14px; }
+      .q2-question .sidebar-collapsed .sidebar-heading { min-height:42px; padding:6px; }
+    }
+    .q2-question .study-layout:not(.reading-mode)>main { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+    .q2-question main>.guard-intro,.q2-question main>.workspace { grid-column:auto; min-width:0; }
+    .guard-overview { display:block; }
+    .guard-question { border:0; padding:0 0 14px; }
+    .guard-controls { margin-bottom:8px; }
+    .guard-topology-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,0.42fr); align-items:start; gap:2px; }
+    .guard-network,.guard-network:has(#routesBelow:not([hidden])) { display:contents; }
+    .guard-network .guard-diagram { grid-column:1; grid-row:1; width:100%; align-self:start; margin:16px auto 0; }
+    .guard-network #routesBelow:not([hidden]) { display:block; grid-column:2; grid-row:1; align-self:start; justify-self:end; width:max-content; min-width:0; margin:calc(min(70cqw, 460px) * 0.34 + 18px) 0 0 0; }
+    .guard-rib-table { border-collapse:collapse; white-space:nowrap; color:#405577; background:#fff; font-size:clamp(9px,.7vw,11px); text-align:left; }
+    .guard-rib-table th,.guard-rib-table td { padding:2px 4px; border:1px solid #b9c6d8; }
+    .guard-rib-table thead th { background:#f0f1f3; font-weight:600; }
+    .guard-rib-table tbody th { color:#345984; vertical-align:middle; }
+    .guard-rib-table tr.active { background:#e8f5ed; }
+    .guard-task { grid-column:1 / -1; padding:16px 18px; background:#fff; border:1px solid #e0e5ef; border-radius:10px; color:#526482; font-size:13px; line-height:1.5; }
+    .guard-task p { margin:0 0 4px; }
+    .guard-task p:last-child { margin-bottom:0; }
+    #defenses { margin:0 0 18px; grid-column:2; grid-row:1; grid-template-columns:1fr; gap:6px; align-self:end; }
+    .defense { padding:7px; font-size:11px; }
+    .defense h2 { font-size:11px; margin-bottom:4px; }
+    .defense .competitor-choice { font-size:11px; padding:4px 6px; }
+    #propagation { margin-top:8px; }
+    @media(min-width:1101px) {
+      .q2-question .study-layout:not(.reading-mode)>main { align-items:stretch; }
+      .q2-question main>.guard-intro, .q2-question main>.workspace { height:clamp(600px, 75vh, 850px); }
+      .q2-question main>.guard-intro { overflow:auto; }
+      .q2-question main>.workspace { align-items:stretch; }
+      .q2-question main>.workspace>.config-panel { height:100%; overflow:hidden; display:flex; flex-direction:column; }
+      .q2-question main>.workspace>.config-panel > #configuration { flex:1; min-height:0; max-height:none; overflow:auto; }
+    }
+    @media(max-width:1100px) { .q2-question .study-layout:not(.reading-mode)>main { grid-template-columns:minmax(0,1fr); } }
+    @container (max-width: 520px) {
+      .guard-topology-row { grid-template-columns:minmax(0,1fr); }
+      .guard-network .guard-diagram { grid-column:1; grid-row:1; }
+      .guard-network #routesBelow:not([hidden]), #defenses:not([hidden]) { grid-column:1; grid-row:2; justify-self:center; max-width:100%; overflow-x:auto; margin:0; }
+    }
+  </style>
+</head>
+<body class="prefix-question q2-question q2-path-first">
+<header>
+  <div class="brand">SpecLens <span>USER STUDY</span></div>
+  <span>Fault Tolerance</span>
+  <div class="header-links">
+    <label class="mode-toggle"><input id="showOriginalEditor" type="checkbox" checked><span>Edit subspecs</span></label>
+  </div>
+</header>
+
+<div class="study-layout" id="studyLayout">
+  <aside class="question-sidebar" aria-label="Question navigation">
+    <div class="sidebar-heading">
+      <span>Questions</span>
+      <button id="toggleQuestions" type="button" aria-controls="questionNav" aria-expanded="true" aria-label="Hide questions" title="Hide questions">
+        <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+          <rect x="2.5" y="3" width="15" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M7.5 3v14" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+      </button>
+    </div>
+    <nav class="questions" id="questionNav" aria-label="Questions"></nav>
+  </aside>
+
+  <main>
+    <section class="guard-intro">
+      <div class="guard-overview">
+        <div class="guard-question">
+          <h2>Network Specification</h2>
+          <p class="guard-specification">Will D always choose a route originated by X if up to two links fail?</p>
+          <p>Both X (primary) and S (backup) advertise <strong>5.5.5.5/32</strong>.</p>
+          <div class="guard-baseline" id="baselineInstructions">
+            <div class="tags"><span>Preferred site: X</span><span>Backup site: S</span><span>Destination: D</span><span>k ≤ 2 link failures</span></div>
+          </div>
+        </div>
+        <div class="guard-controls guard-map">
+          <div class="guard-overview-bar"><h2 class="guard-overview-heading">Network Topology</h2></div>
+          <div id="propagation" role="group" aria-label="Route propagation"></div>
+          <label class="guard-rib-toggle" id="ribControl"><input type="checkbox" id="showRib"> Show RIB</label>
+          <div class="guard-topology-row"><div class="guard-network"><div class="guard-route-strip" id="routesBelow" hidden></div><div class="guard-diagram"><div class="topology" id="topologyBox"></div></div></div><div id="defenses" aria-live="polite" hidden></div></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <section class="config-panel">
+        <div class="panel-heading">
+          <h2>Device Configuration</h2>
+          <div class="configuration-controls">
+            <label><input type="checkbox" id="showSubspecs" checked> Subspecs</label>
+            <label><input type="checkbox" id="fullConfig"> Full config</label>
+          </div>
+        </div>
+        <nav id="devices" aria-label="Devices"></nav>
+        <div class="legend" id="legend">
+          <span class="purple">Line-level</span>
+          <span class="blue">Field-level</span>
+          <span id="tipHint">Hover to preview a subspecification. Click to pin it.</span>
+        </div>
+        <div id="configuration"></div>
+      </section>
+    </div>
+
+    <section class="guard-task" aria-label="Question"><p><strong>Select all changes that preserve this specification (possibly none).</strong></p><p>Apply each change independently; keep all other settings unchanged.</p></section>
+  </main>
+</div>
+
+<div id="tooltip" role="tooltip" hidden></div>
+
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+  const STUDY = window.STUDY_DATA;
+  const PATHS_DATA = window.Q2_PATH_DATA;
+  const GUARD = window.Q2_GUARD_DATA;
+  const DISPLAY = window.Q2_GUARD_DISPLAY;
+  const FULL = window.Q2_GUARD_FULL;
+  if (!STUDY || !GUARD || !PATHS_DATA || !DISPLAY || !FULL || DISPLAY.schema_name !== 'assume-guarantee-display-interface') {
+    document.body.innerHTML = '<p style="padding:24px;color:#b91c1c;">Missing Q2 data. Check data.js, q2_path_data.js, q2_guard_data.js and q2_guard_display.js.</p>';
+    return;
+  }
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const FULL_CONFIGS = GUARD.configs || STUDY.cases.q2.configs;
+  const SUMMARY_CONFIGS = GUARD.configs_summary || FULL_CONFIGS;
+  const Q2_CASE = {
+    ...STUDY.cases.q2,
+    deviceOrder: GUARD.device_order || STUDY.cases.q2.deviceOrder,
+    configs: FULL_CONFIGS,
+  };
+  const activeConfigs = () => ($('fullConfig')?.checked ? FULL_CONFIGS : SUMMARY_CONFIGS);
+  // Devices without a verification target (notably D) still have a configuration summary and full config.
+  const DEVICE_ORDER = Q2_CASE.deviceOrder;
+  const ITEM_BY_KEY = {};
+  for (const bucket of Object.values(DISPLAY.devices)) {
+    Object.assign(ITEM_BY_KEY, bucket.fields, bucket.lines);
+  }
+  // The path data lists forwarding hops from D. BGP announcements travel from X.
+  const propagations = GUARD.paths.map(path => ({
+    ...path, hops: [...path.path].reverse(), route: [...path.path].reverse().join(' → ').toUpperCase()
+  }));
+  const baseline = { id: 'no-failures', route: 'No failure' };
+  const views = [baseline, ...propagations];
+  let focusPath = baseline;
+  let focusedCompetitor = null;
+  let protectSelected = false;
+  const selectedRole = () => protectSelected ? 'protect' : focusedCompetitor ? 'block' : '';
+  $('propagation').innerHTML = `<button type="button" data-focus="no-failures" aria-controls="topologyBox defenses">Overview</button>` + propagations.map(path =>
+    `<button type="button" data-focus="${esc(path.id)}" aria-controls="topologyBox defenses">${esc(path.route)}</button>`
+  ).join('');
+
+  // All views share the physical layout used by Question 2.
+  const overview = { x: [110,170], s: [110,420], a: [390,170], b: [390,420], d: [690,170] };
+
+  function renderTopology() {
+    const states = focusPath === baseline ? null : reports.get(focusPath.id).fault_context.link_states;
+    const showRib = $('showRib').checked;
+    $('routesBelow').hidden = !!states || !showRib;
+    $('ribControl').hidden = !!states;
+    const roles = new Map();
+    function trace(hops, role) {
+      for (let i = 1; i < hops.length; i++) {
+        const from = hops[i - 1], to = hops[i];
+        const id = [from, to].sort().join('_');
+        if (!roles.has(id)) roles.set(id, { from, to, role });
+      }
+    }
+    if (states) {
+      trace(focusPath.hops, 'protect');
+
+    }
+    const links = PATHS_DATA.links.map(({id, endpoints}) => {
+      const state = !states || states.required_up.includes(id) ? 'up' : states.required_down.includes(id) ? 'down' : 'variable';
+      const edge = state === 'down' ? null : roles.get(id);
+      const {from, to, role} = edge || {from: endpoints[0], to: endpoints[1], role: ''};
+      const [x,y] = overview[from], [u,v] = overview[to];
+      const point = t => [x + (u-x)*t, y + (v-y)*t];
+      // Place diagonal arrows away from the crossing.
+      const midpoint = id === 'd_x' ? [400,45] : point(id === 'a_s' || id === 'b_x' ? 0.68 : 0.5);
+      const shape = id === 'd_x'
+        ? `M${x} ${y} Q${(x+400)/2} 45 400 45 Q${(u+400)/2} 45 ${u} ${v}`
+        : `M${x} ${y} L${midpoint.join(' ')} L${u} ${v}`;
+      const [mx,my] = midpoint;
+      const mark = state === 'down' ? `<path class="q2-down-cross" d="M${mx-14} ${my-14} l28 28 M${mx-14} ${my+14} l28 -28"/>` : '';
+      const arrow = role ? `marker-mid="url(#guard-${role})"` : '';
+      const style = role === 'protect' ? 'q2-forward-overlay' : '';
+      const index = focusedCompetitor?.hops.findIndex((n, i, a) => i && [a[i-1], n].sort().join('_') === id) ?? -1;
+      let competition = '';
+      if (index > 0 && state !== 'down') {
+        const [ax, ay] = overview[focusedCompetitor.hops[index-1]], [bx, by] = overview[focusedCompetitor.hops[index]];
+        const length = Math.hypot(bx-ax, by-ay);
+        const offset = role === 'protect' ? 14 : 0;
+        const dx = -(by-ay)/length*offset, dy = (bx-ax)/length*offset;
+        const cx = ax+(bx-ax)*0.68+dx, cy = ay+(by-ay)*0.68+dy;
+        competition = `<path class="link guard-block-link" data-competitor-link="${id}" d="M${ax+dx} ${ay+dy} L${cx} ${cy} L${bx+dx} ${by+dy}" marker-mid="url(#guard-block)"/>`;
+      }
+      return `<g class="q2-fault-link ${state}" data-link="${id}" data-state="${state}">
+        <title>${endpoints.join('–').toUpperCase()} · ${state}</title>
+        <path class="link ${style}" d="${shape}" ${arrow}/>${competition}${mark}
+      </g>`;
+    }).join('');
+    const markers = ['protect','block'].map(role =>
+      `<marker id="guard-${role}" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="34" markerHeight="34" orient="auto">
+        <path d="M1 1 L9 5 L1 9" fill="none" stroke="${role === 'protect' ? '#009e70' : '#c93838'}" stroke-width="2"/>
+      </marker>`
+    ).join('');
+    const nodes = Object.entries(overview).map(([id,[x,y]]) =>
+      `<g class="node ${['x','s'].includes(id) ? 'origin' : ''} ${id === device ? 'selected' : ''}" data-device="${id}" tabindex="0" role="button" aria-label="View device ${id.toUpperCase()}">
+        <circle cx="${x}" cy="${y}" r="36"/><text x="${x}" y="${y}">${id.toUpperCase()}</text>
+      </g>`
+    ).join('');
+    const labels = Object.entries(overview).map(([id,[x,y]]) => `<text x="${x}" y="${y+78}">AS ${esc(q2AsNumber(id))}</text>`).join('');
+    $('topologyBox').innerHTML = `<svg viewBox="0 0 800 590" role="img" aria-label="${states ? 'Route propagation · ' + esc(focusPath.route) : 'No failure'}">
+      <defs>${markers}</defs>
+      ${links}${nodes}<g class="q2-as-labels" aria-hidden="true">${labels}</g>
+      <g class="topology-labels"><text x="110" y="300">Primary</text><text x="110" y="555">Backup</text></g>
+    </svg>`;
+  }
+
+  function renderPropagation() {
+    for (const button of $('propagation').children) {
+      button.setAttribute('aria-pressed', String(button.dataset.focus === focusPath.id));
+    }
+    renderTopology();
+    $('defenses').hidden = focusPath === baseline;
+    if (focusPath === baseline) {
+      $('defenses').replaceChildren();
+      return;
+    }
+    const competitors = focusPath.competitors.map(c => {
+      const route = c.hops.join(' → ').toUpperCase();
+      return `<button type="button" class="competitor-choice" data-competitor="${esc(c.id)}" aria-controls="topologyBox" aria-pressed="${focusedCompetitor?.id === c.id}">${esc(route)}</button>`;
+    }).join('');
+    $('defenses').innerHTML = `
+      <section class="defense protect">
+        <h2>Protect</h2>
+        <button type="button" class="competitor-choice" data-protect aria-pressed="${protectSelected}">${esc(focusPath.route)}</button>
+      </section>
+      <section class="defense block">
+        <h2>Block</h2>
+        ${competitors ? `<div>${competitors}</div>` : '<p><strong>No competing route</strong></p>'}
+      </section>`;
+  }
+
+  let device = Q2_CASE.defaultDevice;
+  const editToggle = $('showOriginalEditor');
+  const editPreference = 'speclens:show-original-editor';
+  try { editToggle.checked = localStorage.getItem(editPreference) !== 'false'; } catch {}
+  let selectedKey = null;
+  let anchor = null;
+  const tip = $('tooltip');
+
+  function q2AsNumber(router) {
+    const bgp = Q2_CASE.configs[router].find(row => /^router bgp\s+\d+\s*$/i.test(row.text));
+    return bgp?.text.match(/\d+/)?.[0];
+  }
+
+  function renderSidebar() {
+    const visible = STUDY.visibleCases || ['q1', 'q2', 'q3', 'q4'];
+    const items = visible.flatMap(id => id === 'q2' ? [id, 'q2copy'] : id === 'q3' ? ['q3_f1', id] : [id]);
+    $('questionNav').innerHTML = items.map(id => {
+      const q = STUDY.cases[id] || (id === 'q2copy' ? { number: '2copy', title: 'Device priorities' } : { number: '3_F1', title: 'F1 Reachability & Link Load' });
+      const label = id === 'q2copy' ? 'Q2copy' : id === 'q3' ? 'Q3_F1F2' : id === 'q3_f1' ? 'Q3_F1' : 'Question ' + q.number;
+      const btn = `<button type="button" data-href="index.html">${esc(label)} <b>${esc(q.title)}</b></button>`;
+      if (id === 'q2copy') {
+        return btn
+          + `<button type="button" data-href="q2_guard_explicit.html">Q2_Guard_V1 <b>Explicit 10 sub-blocks</b></button>`
+          + `<button type="button" class="active" aria-pressed="true">Q2_Guard_V2 <b>Route protection</b></button>`
+          + `<button type="button" data-href="q2_propagate.html">Q2_Propagate <b>Naive baseline</b></button>`;
+      }
+      return btn;
+    }).join('');
+  }
+
+  function routeAsPath(a) {
+    return Array.isArray(a?.asPath) ? a.asPath.map(seg => Array.isArray(seg.asns) ? seg.asns.join(' ') : '').filter(Boolean).join(' ') || 'Empty' : '—';
+  }
+  function routeCommunities(a) {
+    return Array.isArray(a?.communities) ? a.communities.join(', ') || 'None' : '—';
+  }
+
+  // Only show a complete device path when recorded route provenance identifies it.
+  function recordedPath(device, route, selection) {
+    const local = route.protocol === 'CONNECTED' || route.protocol === 'LOCAL';
+    if (local) return 'Local';
+    const candidates = selection ? [selection] : PATHS_DATA.paths.flatMap(p => Object.values(p.selection_contexts || {})
+      .filter(c => c.verification_device === device && c.selection?.selected_peer === route.peer &&
+        routeAsPath(c.selection.reference_route_attributes) === routeAsPath(route))
+      .map(c => c.selection));
+    const paths = new Map();
+    for (const sel of candidates) for (const contribution of sel.route_contributions || []) {
+      const hops = contribution.provenance?.routerPath;
+      if (!Array.isArray(hops) || hops.at(-1) !== device) continue;
+      const reversed = [...hops].reverse().slice(1);
+      if (reversed[0] !== route.peer) continue;
+      paths.set(reversed.join('/'), reversed);
+    }
+    if (paths.size === 1) {
+      const hops = [...paths.values()][0];
+      return `<b>${esc(hops[0].toUpperCase())}</b>${hops.slice(1).map(h => ' → ' + esc(h.toUpperCase())).join('')}`;
+    }
+    return route.peer ? `<b>${esc(route.peer.toUpperCase())}</b> <span title="Full path unavailable">(next hop)</span>` : '—';
+  }
+
+  // The view-specific route provider is the extension point for future symbolic data.
+  function getRibRowsForView(path) {
+    if (path === baseline) return PATHS_DATA?.bgp_routes || {};
+    return Object.fromEntries((reports.get(path.id)?.forwarding_steps || []).map(step => {
+      const selection = step.selection || {};
+      const attrs = selection.reference_route_attributes || {};
+      return [step.device, [{prefix: selection.prefix || attrs.network, protocol: selection.protocol, peer: selection.selected_peer, asPath: attrs.asPath, communities: attrs.communities, selected: true, selection}]];
+    }));
+  }
+  function renderRoutes() {
+    const groups = getRibRowsForView(focusPath);
+    const rows = ['x','s','a','b','d'].filter(dev => groups[dev]?.length).map(dev => {
+      const entries = groups[dev];
+      return entries.map((r, index) => {
+        const local = r.protocol === 'CONNECTED' || r.protocol === 'LOCAL';
+        const router = index === 0 ? `<th scope="rowgroup" rowspan="${entries.length}">${esc(dev.toUpperCase())}</th>` : '';
+        return `<tr class="${r.selected && !local ? 'active' : ''}" data-router="${esc(dev)}">${router}<td>${esc(r.prefix)}</td><td>${recordedPath(dev, r, r.selection)}</td><td>${esc(local || !r.asPath?.length ? '—' : routeAsPath(r))}</td><td>${esc(local || !r.communities?.length ? '—' : routeCommunities(r))}</td></tr>`;
+      }).join('');
+    }).join('');
+    $('routesBelow').innerHTML = `<table class="guard-rib-table" aria-label="BGP routes, no failures"><thead><tr><th>R</th><th>Prefix</th><th>Path</th><th>AS path</th><th>Community</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  function visibleTokens(row) {
+    if (!$('showSubspecs').checked || /^\s*match\b/i.test(row.text)) return [];
+    return [...row.annotated.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)];
+  }
+  function annotatedLine(row) {
+    const tokens = visibleTokens(row);
+    if (!tokens.length) return esc(row.text);
+    let html = '', pos = 0;
+    for (const match of tokens) {
+      html += esc(row.annotated.slice(pos, match.index));
+      pos = match.index + match[0].length;
+      const [, label, key] = match;
+      const item = ITEM_BY_KEY[key];
+      if (!item || !hasVisibleSubspec(item)) { html += esc(label); continue; }
+      const classes = ['config-field', item.level + '-level',
+        isUnrestricted(item) ? 'empty-subspec' : 'nonempty-subspec'];
+      html += `<button class="${classes.join(' ')}" data-key="${esc(key)}" aria-haspopup="dialog" aria-expanded="false" aria-label="${item.level}-level subspecification: ${esc(label)}">${esc(label)}</button>`;
+    }
+    return html + esc(row.annotated.slice(pos));
+  }
+
+  function renderConfig() {
+    closeTip();
+    const rows = activeConfigs()[device] || [];
+    const role = selectedRole();
+    $('configuration').dataset.role = $('devices').dataset.role = role;
+    $('devices').innerHTML = DEVICE_ORDER.map(d =>
+      `<button data-device="${d}" class="${device === d ? 'active' : ''}${role && hasRouteHit(d) ? ' route-hit' : ''}" aria-pressed="${device === d}">${d.toUpperCase()}</button>`
+    ).join('');
+    $('legend').hidden = !$('showSubspecs').checked;
+    $('configuration').innerHTML = rows.map(row => {
+      const isComment = row.text.trimStart().startsWith('!');
+      return `<div data-config-line="${row.number}" class="row${role && rowMatchesSelection(row) ? ' route-hit' : ''}${isComment ? ' cfg-comment' : ''}"><span class="num">${row.number}</span><code>${annotatedLine(row)}</code></div>`;
+    }).join('');
+    $('configuration').scrollTop = 0;
+    if (role) $('configuration').querySelector('.row.route-hit')?.scrollIntoView({ block: 'nearest' });
+    $('tipHint').textContent = DISPLAY.devices[device]
+      ? 'Hover to preview a subspecification. Click to pin it.'
+      : 'No custom routing policies (standard default eBGP).';
+  }
+
+  // A simplification belongs to one global target, independently of the original Q2 path editor.
+  const editScope = ['q2_guard', 'global'];
+  function readText(item) {
+    // Keep existing Guard edits as the fallback until the first save in the shared Q2 editor.
+    let previous = '';
+    try { previous = localStorage.getItem('speclens:q2-guard:global:v1:' + item.target) || ''; } catch {}
+    return window.Q2English.read(editScope, item.level, item.target, previous);
+  }
+
+  // q2_guard_data.js and q2_path_data.js use different path IDs and ordering.
+  // Join by ordered forwarding hops.
+  const reports = new Map(propagations.map(path => [
+    path.id, PATHS_DATA.paths.find(report => report.path.join('/') === path.path.join('/'))
+  ]));
+
+  // The full report supplies path-specific obligations. Match paths by their hops,
+  // because the display and the older topology data assign different path IDs.
+  function fullPath(path) {
+    return FULL.paths.find(p => p.path.join('/') === path.path.join('/'));
+  }
+  function contributing(item, path) {
+    const rec = FULL[item.level + 's']?.[item.target];
+    const fp = fullPath(path);
+    return (rec?.obligations || []).filter(o => o.path_id === fp?.path_id && !o.unrestricted && o.role !== 'isolated');
+  }
+  // Mirror Stage 3.5 _is_domain_trivial on the exported obligation metadata.
+  function isDomainTrivial(o) {
+    return !!o.unrestricted || (o.method || '').endsWith('symbolic-domain-equivalent') ||
+      o.derivation === 'symbolic-domain-equivalent';
+  }
+  function focusedObligations(item) {
+    return contributing(item, focusPath).filter(o => !isDomainTrivial(o));
+  }
+  // Local rivals are resolved by Protect at the receiving router.
+  // For routes reaching D, the recorded Block may stop at an intermediate peer.
+  function matchesRivalPrefix(prefix, hops) {
+    return Array.isArray(prefix) && prefix.length > 0 && prefix.length <= hops.length &&
+      prefix.every((hop, index) => hop === hops[index]);
+  }
+  function matchesSelection(item, obligations) {
+    if (protectSelected) return obligations.some(o => o.role === 'protect');
+    if (!focusedCompetitor) return obligations.length > 0;
+    const hops = focusedCompetitor.hops;
+    const endpoint = hops.at(-1);
+    return (item.contention_points || []).some(point =>
+      point.good_path.join('/') === focusPath.hops.join('/') &&
+      obligations.some(o => o.provenance_id === point.provenance_id && o.role === point.role) &&
+      (endpoint === 'd'
+        ? point.role === 'block' && matchesRivalPrefix(point.rival_hops, hops)
+        : point.role === 'protect' && point.at_router === endpoint && hops.includes(item.owner)));
+  }
+  function rowMatchesSelection(row) {
+    return [row.key, ...(row.fields || [])].some(key => {
+      const item = ITEM_BY_KEY[key];
+      return item && matchesSelection(item, focusedObligations(item));
+    });
+  }
+  function hasRouteHit(owner) {
+    return (activeConfigs()[owner] || []).some(rowMatchesSelection);
+  }
+  function isUnrestricted(item) {
+    const rec = FULL[item.level + 's']?.[item.target];
+    if (focusPath === baseline) return !!rec?.ag_unrestricted;
+    return contributing(item, focusPath).every(isDomainTrivial);
+  }
+  function hasVisibleSubspec(item) {
+    if (focusPath !== baseline) return contributing(item, focusPath).length > 0;
+    const rec = FULL[item.level + 's']?.[item.target];
+    return typeof rec?.ag_constraint === 'string' && rec.ag_constraint.trim() !== '';
+  }
+  function intersection(obs) {
+    return obs.length ? [...new Set(obs.map(o => o.constraint))].map(f => `(${f})`).join('\nAND\n') : 'true';
+  }
+  function manualKey(item, scope) { return 'speclens:q2-guard:manual:v2:' + JSON.stringify([item.level, item.target, ...scope]); }
+  function manual(item, scope, formula) {
+    try { const v = localStorage.getItem(manualKey(item, scope)); if (v !== null) return v; } catch {}
+    return scope[0] === 'global' ? readText(item) : '';
+  }
+  function formulaPreview(formula) {
+    return formula.trim().toLowerCase() === 'true'
+      ? '<p class="guard-formula">Unrestricted<span class="guard-unrestricted-note">Any valid value is allowed.</span></p>'
+      : `<pre class="guard-formula">${esc(formula)}</pre>`;
+  }
+  function formulaView(item, scope, formula) {
+    // Keep the original formula available even when the preview needs no extra restrictions.
+    if (isUnrestricted(item)) {
+      const original = editToggle.checked ? `<details class="q2-raw"><summary>Original subspecification</summary><pre class="guard-formula">${esc(formula)}</pre></details>` : '';
+      return formulaPreview('true') + original;
+    }
+    const text = manual(item, scope, formula);
+    return `<div class="guard-edit-scope"><div data-manual-preview>${text.trim() ? `<p class="manual-text">${esc(text)}</p>` : formulaPreview(formula)}</div>
+      ${editToggle.checked ? `<details class="q2-raw"><summary>Original subspecification · edit</summary><pre class="guard-formula">${esc(formula)}</pre><form class="guard-manual q2-english-editor" data-key="${esc(manualKey(item, scope))}"><label>Manual simplification<textarea name="text" rows="3">${esc(text)}</textarea></label><div class="q2-english-actions"><button type="submit">Save</button><span role="status" aria-live="polite"></span></div><small>Saved for this specific subspecification in this browser.</small></form></details>` : ''}</div>`;
+  }
+  function pathConstraint(item, path) {
+    const obs = contributing(item, path);
+    const formula = intersection(obs);
+    const scope = ['path', fullPath(path).path_id];
+    // Keep existing edits for unchanged formulas without showing stale simplifications.
+    if (formula !== intersection(obs.filter(o => o.binding))) scope.push('complete', formula);
+    return { formula, scope, unrestricted: obs.every(isDomainTrivial) };
+  }
+  function intersectionDetails(item) {
+    const parts = propagations.map(path => {
+      const { formula, scope, unrestricted } = pathConstraint(item, path);
+      const text = unrestricted ? '' : manual(item, scope, formula);
+      const preview = text.trim() ? `<p class="manual-text">${esc(text)}</p>` : formulaPreview(unrestricted ? 'true' : formula);
+      const original = (text.trim() || unrestricted && formula !== 'true')
+        ? `<details class="q2-raw"><summary>Original subspecification</summary><pre class="guard-formula">${esc(formula)}</pre></details>` : '';
+      return `<section class="path-constraint"><h3>${esc(path.route)}</h3>${preview}${original}</section>`;
+    });
+    return `<details class="q2-raw path-intersection"><summary>Details</summary>${parts.join('<div class="intersection-symbol" aria-label="Intersection">∩</div>')}</details>`;
+  }
+  function tooltipContent(key) {
+    const item = ITEM_BY_KEY[key];
+    const isOverview = focusPath === baseline;
+    const title = isOverview ? 'Final subspecification' : 'Subspecification · ' + focusPath.route;
+    const { formula, scope } = isOverview
+      ? { formula: FULL[item.level + 's'][item.target].ag_constraint, scope: ['global'] }
+      : pathConstraint(item, focusPath);
+    return `<div class="guard-formula-label">${esc(title)}</div>${formulaView(item, scope, formula)}${isOverview ? intersectionDetails(item) : ''}`;
+  }
+  tip.addEventListener('submit', e => {
+    const form = e.target.closest('.guard-manual');
+    if (!form) return;
+    e.preventDefault();
+    const value = form.elements.text.value;
+    try { localStorage.setItem(form.dataset.key, value); } catch { form.querySelector('[role=status]').textContent = 'Could not save'; return; }
+    const scope = form.closest('.guard-edit-scope');
+    const preview = scope.querySelector('[data-manual-preview]');
+    const original = form.closest('details').querySelector('pre').textContent;
+    preview.innerHTML = value.trim() ? `<p class="manual-text">${esc(value)}</p>` : formulaPreview(original);
+    tip.querySelectorAll('.guard-manual').forEach(other => {
+      if (other === form || other.dataset.key !== form.dataset.key) return;
+      other.elements.text.value = value;
+      const otherPreview = other.closest('.guard-edit-scope').querySelector('[data-manual-preview]');
+      const otherOriginal = other.closest('details').querySelector('pre').textContent;
+      otherPreview.innerHTML = value.trim() ? `<p class="manual-text">${esc(value)}</p>` : formulaPreview(otherOriginal);
+    });
+    form.querySelector('[role=status]').textContent = 'Saved';
+  });
+
+  function closeTip() {
+    if (anchor) {
+      anchor.classList.remove('active');
+      anchor.setAttribute('aria-expanded', 'false');
+    }
+    anchor = null;
+    selectedKey = null;
+    tip.hidden = true;
+    tip.classList.remove('pinned');
+    tip.setAttribute('role', 'tooltip');
+    tip.style.maxHeight = '';
+    tip.replaceChildren();
+  }
+
+  function positionTip() {
+    const row = anchor.closest('.row').getBoundingClientRect();
+    const field = anchor.getBoundingClientRect();
+    const margin = 12, gap = 6;
+    const above = row.top - margin - gap;
+    // Anchor the bottom edge so longer formulas and expanded editors grow upwards.
+    const fitsAbove = above >= 60;
+    tip.style.bottom = fitsAbove ? (innerHeight - row.top + gap) + 'px' : 'auto';
+    tip.style.top = fitsAbove ? 'auto' : (row.bottom + gap) + 'px';
+    const space = fitsAbove ? above : innerHeight - row.bottom - margin - gap;
+    tip.style.maxHeight = Math.min(space, innerHeight * 0.65) + 'px';
+    tip.style.left = Math.max(margin, Math.min(field.left, innerWidth - tip.offsetWidth - margin)) + 'px';
+  }
+
+  function showTip(btn) {
+    if (selectedKey || btn === anchor) return;
+    closeTip();
+    anchor = btn;
+    tip.innerHTML = tooltipContent(btn.dataset.key);
+    tip.hidden = false;
+    tip.scrollTop = 0;
+    positionTip();
+  }
+
+  function pinTip(btn) {
+    if (selectedKey && anchor === btn) return;
+    if (selectedKey) closeTip();
+    showTip(btn);
+    selectedKey = btn.dataset.key;
+    btn.classList.add('active');
+    btn.setAttribute('aria-expanded', 'true');
+    tip.classList.add('pinned');
+    tip.setAttribute('role', 'dialog');
+    tip.setAttribute('aria-label', 'Subspecification');
+    positionTip();
+  }
+
+  function hidePreview() {
+    if (!selectedKey) closeTip();
+  }
+
+  function switchDevice(dev) {
+    device = dev;
+    renderTopology();
+    renderRoutes();
+    renderConfig();
+  }
+
+  $('showRib').addEventListener('change', renderTopology);
+
+  document.addEventListener('click', e => {
+    const hrefBtn = e.target.closest('[data-href]');
+    if (hrefBtn) { location.href = hrefBtn.dataset.href; return; }
+    const focus = e.target.closest('[data-focus]');
+    if (focus) {
+      focusPath = views.find(p => p.id === focus.dataset.focus);
+      focusedCompetitor = null;
+      protectSelected = false;
+      renderPropagation();
+      renderRoutes();
+      renderConfig();
+      return;
+    }
+    const competitor = e.target.closest('[data-competitor]');
+    const protect = e.target.closest('[data-protect]');
+    if (protect || competitor) {
+      const selected = competitor && focusPath.competitors.find(c => c.id === competitor.dataset.competitor);
+      focusedCompetitor = selected && selected !== focusedCompetitor ? selected : null;
+      protectSelected = !!protect && !protectSelected;
+      if (selectedRole()) {
+        const hops = focusedCompetitor?.hops || focusPath.hops;
+        device = [...hops].reverse().find(hasRouteHit) || device;
+      }
+      renderPropagation();
+      renderConfig();
+      const selector = protect ? '[data-protect]' : `[data-competitor="${CSS.escape(competitor.dataset.competitor)}"]`;
+      $('defenses').querySelector(selector)?.focus({ preventScroll: true });
+      return;
+    }
+    const dev = e.target.closest('[data-device]');
+    if (dev) {
+      const fromTable = dev.closest('#q2RouteTables');
+      switchDevice(dev.dataset.device);
+      if (fromTable) $('devices').scrollIntoView({ block: 'start' });
+      return;
+    }
+    const token = e.target.closest('.config-field');
+    if (token) {
+      pinTip(token);
+      if (e.detail === 0) tip.querySelector('summary')?.focus({ preventScroll: true });
+      return;
+    }
+    if (selectedKey && e.target.closest('.config-panel') && !e.target.closest('button, input, label, a, summary')) closeTip();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeTip(); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.node, .q2-fault-node')) {
+      e.preventDefault();
+      e.target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    }
+  });
+
+  $('configuration').addEventListener('mouseover', e => {
+    const btn = e.target.closest('.config-field');
+    if (btn && !btn.contains(e.relatedTarget)) showTip(btn);
+  });
+  $('configuration').addEventListener('mouseout', e => {
+    if (e.target.closest('.config-field')) hidePreview();
+  });
+  $('configuration').addEventListener('focusin', e => {
+    if (e.target.matches('.config-field')) showTip(e.target);
+  });
+  $('configuration').addEventListener('focusout', hidePreview);
+  function updateTipPosition(e) {
+    if (!anchor || (e.target !== window && tip.contains(e.target))) return;
+    if (!selectedKey) { closeTip(); return; }
+    const field = anchor.getBoundingClientRect();
+    const panel = $('configuration').getBoundingClientRect();
+    if (field.bottom <= Math.max(0, panel.top) || field.top >= Math.min(innerHeight, panel.bottom)) {
+      closeTip();
+      return;
+    }
+    positionTip();
+  }
+  window.addEventListener('scroll', updateTipPosition, true);
+  window.addEventListener('resize', updateTipPosition);
+  editToggle.addEventListener('change', () => {
+    try { localStorage.setItem(editPreference, String(editToggle.checked)); } catch {}
+    closeTip();
+  });
+
+  $('toggleQuestions').addEventListener('click', () => {
+    const collapsed = $('studyLayout').classList.toggle('sidebar-collapsed');
+    $('questionNav').hidden = collapsed;
+    $('toggleQuestions').setAttribute('aria-expanded', String(!collapsed));
+    $('toggleQuestions').title = collapsed ? 'Show questions' : 'Hide questions';
+    $('toggleQuestions').setAttribute('aria-label', $('toggleQuestions').title);
+  });
+
+  $('fullConfig').addEventListener('change', () => {
+    renderPropagation();
+    renderConfig();
+  });
+  $('showSubspecs').addEventListener('change', renderConfig);
+
+  renderSidebar();
+  renderPropagation();
+  switchDevice(device);
+});
+</script>
+</body>
+</html>
