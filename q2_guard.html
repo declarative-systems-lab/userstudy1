@@ -128,9 +128,12 @@
     #configuration { padding-top: 8px; }
     .config-field.active { outline: 2px solid #4f5fbb; }
     #legend[hidden] { display: none; }
-    #tooltip { width:min(520px, calc(100vw - 24px)); font-size:13px; line-height:1.5; }
+    #tooltip { box-sizing:border-box; max-width:calc(100vw - 24px); width:min(520px, calc(100vw - 24px)); font-size:13px; line-height:1.5; }
     #tooltip .q2-english-actions { flex-wrap: wrap; }
     #tooltip .manual-text { overflow-wrap: anywhere; }
+    #tooltip .guard-save-status + [data-manual-preview] .manual-text { white-space: pre-wrap; }
+    #tooltip .guard-save-status { color: #347049; font-size: 12px; }
+    #tooltip .manual-detail { color: #7b8492; font-size: 12px; }
     #tooltip .extra-fields { margin-top: 10px; color: #536680; }
     #tooltip .extra-fields button { margin: 3px; border: 0; background: #edf3fa; padding: 4px 7px; color: #28578a; border-radius: 4px; }
     #tooltip .extra-fields button[aria-pressed=true] { background: #314e8e; color: white; }
@@ -140,7 +143,6 @@
     #tooltip .path-intersection > summary { font-weight:600; color:#405577; }
     .path-constraint { margin-top:8px; padding:8px 10px; background:#f5f7fc; border-radius:6px; color:#27334a; }
     .path-constraint h3 { margin:0 0 4px; font-size:13px; color:#405577; }
-    .intersection-symbol { text-align:center; margin:4px 0 -4px; font-size:16px; }
     #tooltip .guard-formula { white-space: pre-wrap; overflow-wrap: anywhere; margin: 5px 0; }
     .guard-unrestricted-note { display: block; color: #8490a3; font-size: 0.9em; margin-top: 3px; }
     .ag-contention-box {
@@ -644,6 +646,12 @@ window.addEventListener('DOMContentLoaded', () => {
       ? '<p class="guard-formula">Unrestricted<span class="guard-unrestricted-note">Any valid value is allowed.</span></p>'
       : `<pre class="guard-formula">${esc(formula)}</pre>`;
   }
+  function manualPreview(text) {
+    const separator = /^\s*-{3,}\s*$/m.exec(text);
+    if (!separator) return `<p class="manual-text">${esc(text)}</p>`;
+    const end = separator.index + separator[0].length;
+    return `<p class="manual-text">${esc(text.slice(0, end))}<span class="manual-detail">${esc(text.slice(end))}</span></p>`;
+  }
   function formulaView(item, scope, formula) {
     // Keep the original formula available even when the preview needs no extra restrictions.
     if (isUnrestricted(item)) {
@@ -651,7 +659,8 @@ window.addEventListener('DOMContentLoaded', () => {
       return formulaPreview('true') + original;
     }
     const text = manual(item, scope, formula);
-    return `<div class="guard-edit-scope"><div data-manual-preview>${text.trim() ? `<p class="manual-text">${esc(text)}</p>` : formulaPreview(formula)}</div>
+    const status = scope[0] === 'global' ? '<div class="guard-save-status" role="status"></div>' : '';
+    return `<div class="guard-edit-scope">${status}<div data-manual-preview>${text.trim() ? manualPreview(text) : formulaPreview(formula)}</div>
       ${editToggle.checked ? `<details class="q2-raw"><summary>Original subspecification · edit</summary><pre class="guard-formula">${esc(formula)}</pre><form class="guard-manual q2-english-editor" data-key="${esc(manualKey(item, scope))}"><label>Manual simplification<textarea name="text" rows="3">${esc(text)}</textarea></label><div class="q2-english-actions"><button type="submit">Save</button><span role="status" aria-live="polite"></span></div><small>Saved for this specific subspecification in this browser.</small></form></details>` : ''}</div>`;
   }
   function pathConstraint(item, path) {
@@ -666,12 +675,12 @@ window.addEventListener('DOMContentLoaded', () => {
     const parts = propagations.map(path => {
       const { formula, scope, unrestricted } = pathConstraint(item, path);
       const text = unrestricted ? '' : manual(item, scope, formula);
-      const preview = text.trim() ? `<p class="manual-text">${esc(text)}</p>` : formulaPreview(unrestricted ? 'true' : formula);
+      const preview = text.trim() ? manualPreview(text) : formulaPreview(unrestricted ? 'true' : formula);
       const original = (text.trim() || unrestricted && formula !== 'true')
         ? `<details class="q2-raw"><summary>Original subspecification</summary><pre class="guard-formula">${esc(formula)}</pre></details>` : '';
       return `<section class="path-constraint"><h3>${esc(path.route)}</h3>${preview}${original}</section>`;
     });
-    return `<details class="q2-raw path-intersection"><summary>Details</summary>${parts.join('<div class="intersection-symbol" aria-label="Intersection">∩</div>')}</details>`;
+    return `<details class="q2-raw path-intersection"><summary>Details</summary>${parts.join('')}</details>`;
   }
   function tooltipContent(key) {
     const item = ITEM_BY_KEY[key];
@@ -682,6 +691,10 @@ window.addEventListener('DOMContentLoaded', () => {
       : pathConstraint(item, focusPath);
     return `<div class="guard-formula-label">${esc(title)}</div>${formulaView(item, scope, formula)}${isOverview ? intersectionDetails(item) : ''}`;
   }
+  tip.addEventListener('input', e => {
+    const status = e.target.closest('.guard-edit-scope')?.querySelector('.guard-save-status');
+    if (status) status.textContent = '';
+  });
   tip.addEventListener('submit', e => {
     const form = e.target.closest('.guard-manual');
     if (!form) return;
@@ -691,15 +704,23 @@ window.addEventListener('DOMContentLoaded', () => {
     const scope = form.closest('.guard-edit-scope');
     const preview = scope.querySelector('[data-manual-preview]');
     const original = form.closest('details').querySelector('pre').textContent;
-    preview.innerHTML = value.trim() ? `<p class="manual-text">${esc(value)}</p>` : formulaPreview(original);
+    preview.innerHTML = value.trim() ? manualPreview(value) : formulaPreview(original);
     tip.querySelectorAll('.guard-manual').forEach(other => {
       if (other === form || other.dataset.key !== form.dataset.key) return;
       other.elements.text.value = value;
       const otherPreview = other.closest('.guard-edit-scope').querySelector('[data-manual-preview]');
       const otherOriginal = other.closest('details').querySelector('pre').textContent;
-      otherPreview.innerHTML = value.trim() ? `<p class="manual-text">${esc(value)}</p>` : formulaPreview(otherOriginal);
+      otherPreview.innerHTML = value.trim() ? manualPreview(value) : formulaPreview(otherOriginal);
     });
-    form.querySelector('[role=status]').textContent = 'Saved';
+    const status = scope.querySelector('.guard-save-status');
+    form.querySelector('[role=status]').textContent = status ? '' : 'Saved';
+    if (!status) return;
+    const details = form.closest('details');
+    details.open = false;
+    details.querySelector('summary').focus({ preventScroll: true });
+    status.textContent = value.trim()
+      ? '' : 'Original formula restored';
+    tip.scrollTop = 0;
   });
 
   function closeTip() {

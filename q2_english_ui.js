@@ -17,7 +17,7 @@
  });
  document.addEventListener('submit',event=>{
   const form=event.target.closest('.q2-english-editor');
-  if(!form)return;
+  if(!form?.dataset.q2EnglishStorage)return;
   event.preventDefault();
   const text=form.elements.english.value,status=form.querySelector('[role="status"]');
   try{window.localStorage.setItem(form.dataset.q2EnglishStorage,text);}
