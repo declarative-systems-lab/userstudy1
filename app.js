@@ -1,11 +1,8 @@
 const D=window.STUDY_DATA;
-// Share Q2's immutable configuration and reports, with a separate entry point.
-D.cases.q2copy={...D.cases.q2,id:'q2copy',number:'2copy',title:'Device priorities'};
 D.cases.q3_f1={...D.cases.q4,id:'q3_f1',number:'3_F1',title:'F1 Reachability & Link Load',scenario:{...D.cases.q4.scenario,maxFailures:1}};
-const questions=D.visibleCases.flatMap(id=>id==='q2'?[id,'q2copy']:id==='q3'?['q3_f1',id]:[id]);
+const questions=D.visibleCases.flatMap(id=>id==='q3'?['q3_f1',id]:[id]);
 let q3F1Selection=null;
-const deviceFirst=()=>currentCase==='q2copy';
-const isQ2=()=>currentCase==='q2'||deviceFirst();
+const isQ2=()=>currentCase==='q2';
 const q2PropagationTitle='Route Propagation';
 let currentCase=D.visibleCases[0],device='c',selection=null;
 const $=id=>document.getElementById(id);
@@ -19,7 +16,7 @@ const data=(contextDevice=device)=>D.cases[currentCase].devices[contextDevice];
 const selectedOptions={};
 const originalTopology=document.querySelector('.topology').innerHTML;
 let flowPaused=false;
-// With no selected path, Q2 and Q2copy intersect branches across all paths.
+// With no selected path, Q2 intersects branches across all paths.
 let q2PathIndex=isQ2()?null:0;
 const q2=()=>isQ2() ? window.Q2_PATH_DATA : currentCase==='q4' ? window.Q4_PATH_DATA : null;
 const pathData=()=>currentCase==='q4'?window.Q4_PATH_DATA:window.Q2_PATH_DATA;
@@ -107,6 +104,16 @@ function annotatedLine(row,contextDevice=device){
  }
  return html+esc(row.annotated.slice(pos));
 }
+function renderQuestionNav(){
+ $('questionNav').innerHTML=questions.map(id=>{
+  const item=D.cases[id];
+  const name=id==='q3_f1'?'Q3_F1':id==='q3'?'Q3_F1F2':'Question '+item.number;
+  const button=`<button data-case="${id}" class="${id===currentCase?'active':''}" aria-pressed="${id===currentCase}">${esc(name)} <b>${esc(item.title)}</b></button>`;
+  if(id!=='q2')return button;
+  return button+'<button type="button" data-href="q2_guard.html">Q2_Guard_V2 <b>单SMT OR · 可扩展版</b></button>';
+ }).join('');
+}
+
 function render(){
  pinnedTooltip=null;hideTooltip(true);$('tooltip').classList.remove('pinned');const traffic=D.cases[currentCase].variant==='traffic';
  if(currentCase==='q3_f1'){renderQ3F1();return;}
@@ -114,7 +121,7 @@ function render(){
  if(!D.cases[currentCase].devices[device])device=D.cases[currentCase].defaultDevice||(traffic?'s':'c');
  const q1=D.cases[currentCase].variant==='q1';
  if(isQ2())priorityState=priorities.filter(q2PathIndex,priorityChoices);
- $('keySubspecsLabel').hidden=!q2()||deviceFirst();
+ $('keySubspecsLabel').hidden=!q2();
  const needsPath=currentCase==='q2'&&q2PathIndex===null;
  $('showKeySubspecs').disabled=needsPath;
  $('keySubspecsLabel').title=needsPath?'Select a forwarding path to view key subspecs':'';
@@ -124,12 +131,12 @@ function render(){
  document.body.classList.toggle('q2-question',isQ2());
  document.body.classList.toggle('q2-path-first',currentCase==='q2');
  document.querySelector('.topology').innerHTML=originalTopology;
- $('questionNav').innerHTML=questions.map(id=>{const q=D.cases[id];const btn=`<button data-case="${id}" class="${id===currentCase?'active':''}" aria-pressed="${id===currentCase}">${id==='q2copy'?'Q2copy':id==='q3'?'Q3_F1F2':id==='q3_f1'?'Q3_F1':'Question '+q.number} <b>${esc(q.title)}</b></button>`;return id==='q2copy'?btn+'<button type="button" data-href="q2_guard_explicit.html">Q2_Guard_V1 <b>显式10子块 · 透明版</b></button><button type="button" data-href="q2_guard.html">Q2_Guard_V2 <b>单SMT OR · 可扩展版</b></button><button type="button" data-href="q2_propagate.html">Q2_Propagate <b>朴素对照 (旧)</b></button>':btn;}).join('');
+ renderQuestionNav();
  $('title').hidden=currentCase==='q2';
  $('title').textContent=q1?'Does D continue to select the route from site X?':'Is 5.5.5.5/32 at C always reachable from X?';
  $('spec').textContent=q1?'A and B set site preference based on route origin. Routes learned from X are preferred, while routes learned from S serve as a backup. The business requirement is that D continues to select the route from site X under k ≤ 2 physical link failures.':'After any set of at most two physical link failures, traffic from X to 5.5.5.5/32 must still reach C. Delivery to I does not satisfy this specification.';
  if(isQ2()){
-  $('title').textContent=deviceFirst()?'Does D always choose site X?':'';
+  $('title').textContent='';
   $('spec').innerHTML=`Both <strong class="q2-origin">X</strong> (primary) and <strong class="q2-origin">S</strong> (backup) advertise <strong class="q2-prefix">${esc(pathData().targetPrefix)}</strong>.`;
  }
  document.querySelectorAll('[data-case]').forEach(b=>b.classList.toggle('active',b.dataset.case===currentCase));
@@ -189,7 +196,6 @@ function render(){
  if(q2())renderQ2Routes();
  if(traffic)renderTraffic();
  else if(currentCase==='q2')document.querySelector('.tags').innerHTML='Will <strong>D</strong> always select a route originated by <strong class="q2-origin">X</strong> for any set of <strong>≤&nbsp;2 failed links</strong>?';
- else if(deviceFirst())document.querySelector('.tags').innerHTML='Check every combination of <strong>up to 2 failed links</strong>. D must select a route originating at <strong>X</strong>, directly or through A or B.';
  else if(q1)document.querySelector('.tags').innerHTML='<span>Preferred site: X</span><span>Backup site: S</span><span>Destination: D</span><span>k ≤ 2 link failures</span>';
  else document.querySelector('.tags').innerHTML=`<span>Ingress: X</span><span>Destination: 5.5.5.5/32</span><span>At most 2 physical link failures</span>`;
  renderOptions();
@@ -203,7 +209,7 @@ function renderQ3F1(){
  const chosen=isPath?dataset.reachability[q3F1Selection]:dataset.combinations[q3F1Selection];
  document.body.classList.remove('prefix-question');
  document.body.classList.add('traffic-question','q2-question','q2-path-first');
- $('questionNav').innerHTML=questions.map(id=>{const item=D.cases[id];const name=id==='q3_f1'?'Q3_F1':id==='q3'?'Q3_F1F2':id==='q2copy'?'Q2copy':'Question '+item.number;const btn=`<button data-case="${id}" class="${id===currentCase?'active':''}" aria-pressed="${id===currentCase}">${esc(name)} <b>${esc(item.title)}</b></button>`;return id==='q2copy'?btn+'<button type="button" data-href="q2_guard_explicit.html">Q2_Guard_V1 <b>显式10子块 · 透明版</b></button><button type="button" data-href="q2_guard.html">Q2_Guard_V2 <b>单SMT OR · 可扩展版</b></button><button type="button" data-href="q2_propagate.html">Q2_Propagate <b>朴素对照 (旧)</b></button>':btn;}).join('');
+ renderQuestionNav();
  $('title').hidden=false;$('title').textContent='F1 reachability and link load';
  $('spec').textContent='F1 must reach D and the combined load of F1 and F2 must stay at or below 95 Gbps with at most one link failure. F2 reachability is not required.';
  document.querySelector('.tags').innerHTML='<span>F1: X → D · 20 Gbps</span><span>F2: S → D · 80 Gbps</span><span>k ≤ 1</span>';
@@ -311,10 +317,6 @@ document.addEventListener('click',e=>{
   $('q2RouteTables').querySelector(selector)?.focus({preventScroll:true});
   return;
  }
- if(e.target.closest('[data-clear-choices]')){
-  updateChoices(null,()=>priorityChoices.clear());
-  return;
- }
  if(e.target.closest('[data-no-failure]')){
   comparisonRouter=null;priorityChoices.clear();q2PathIndex=null;selection=null;render();
   $('q2RouteTables').querySelector('[data-no-failure]').focus({preventScroll:true});
@@ -332,7 +334,7 @@ document.addEventListener('click',e=>{
  if(q3choice){q3F1Selection=q3choice.dataset.q3F1Choice;render();return;}
  const pause=e.target.closest('[data-flow-pause]');if(pause){flowPaused=!flowPaused;render();return;}
  const hrefBtn=e.target.closest('[data-href]');if(hrefBtn){window.location.href=hrefBtn.dataset.href;return;}
- const c=e.target.closest('[data-case]');if(c){comparisonRouter=null;priorityChoices.clear();currentCase=c.dataset.case;selection=null;q2PathIndex=isQ2()?null:0;if((!q2()||deviceFirst())&&$('showKeySubspecs').checked){$('showKeySubspecs').checked=false;$('showSubspecs').checked=true;}render();return;}
+ const c=e.target.closest('[data-case]');if(c){comparisonRouter=null;priorityChoices.clear();currentCase=c.dataset.case;selection=null;q2PathIndex=isQ2()?null:0;if(!q2()&&$('showKeySubspecs').checked){$('showKeySubspecs').checked=false;$('showSubspecs').checked=true;}render();return;}
  const d=e.target.closest('[data-device]');if(d){device=d.dataset.device;selection=null;render();return;}
  const ref=e.target.closest('[data-reference]');if(ref){pinnedTooltip=null;hideTooltip(true);$('tooltip').classList.remove('pinned');device=ref.dataset.reference;const row=D.cases[currentCase].configs[device].find(r=>r.number===Number(ref.dataset.referenceLine));selection=row?.key?{key:row.key,kind:'line'}:null;render();if(row)revealConfigLine(row.number);return;}
  const k=e.target.closest('.config-field');if(k){
@@ -541,7 +543,7 @@ function q2Tooltip(kind,key,dev){
  const details=provenance||(branches.length?`<div><span class="q2-detail-key">Branches</span> ${esc(branches.join(' · '))}</div>`:'');
  const editableEnglish=isQ2();
  // Keep the original Q2 key-subspec storage keys so existing edits remain available.
- const editScope=currentCase==='q2'&&keyMode?q2Path().path:[currentCase,keyMode?'key':'subspec',q2Path().path,deviceFirst()?[...priorityChoices.entries()]:null];
+ const editScope=currentCase==='q2'&&keyMode?q2Path().path:[currentCase,keyMode?'key':'subspec',q2Path().path,null];
  const englishText=editableEnglish?window.Q2English.read(editScope,kind,key,item.english||''):(keyMode?item.english||'':'');
  const english=englishText.trim();
  const editor=editableEnglish?window.Q2English.editor(editScope,kind,key,englishText):'';
@@ -588,7 +590,7 @@ function q2ScenarioRelation(p){
  return 'Additional failure: exactly one of '+choices.map(x=>x.split(':').map(n=>n.toUpperCase()).join('–')).join(' or ')+'.';
 }
 function q2VisiblePath(p,i){
- if(!isQ2()||(!deviceFirst()&&i!==q2PathIndex)||!priorityChoices.size)return p;
+ if(!isQ2()||i!==q2PathIndex||!priorityChoices.size)return p;
  const failures=priorityState.matches.filter(row=>row.pathIndex===i).map(row=>row.failures);
  if(!failures.length)return null;
  const linkKey=ends=>[...ends].sort().join(':');
@@ -618,13 +620,12 @@ function q2PathCard(path,i){
  const content=`${q2Mini(p.path,p.fault_context,i)}<span class="q2-path-label">${esc(label)}</span>
   <span>${n} failure ${n===1?'scenario':'scenarios'}</span><small>${esc(q2Fault(p.fault_context))}</small>
   ${relation?`<small class="q2-combined-fault">${esc(relation)}</small>`:''}`;
- const card=deviceFirst()?`<div class="q2-matching-path">${content}</div>`:
-  `<button data-q2-path="${i}" aria-pressed="${selected}">${content}</button>`;
+ const card=`<button data-q2-path="${i}" aria-pressed="${selected}">${content}</button>`;
  return `<div class="q2-path-card ${selected?'selected':''}">${card}${details}</div>`;
 }
 function renderQ2Paths(){
  $('taskInstructions').hidden=false;
- $('exercisePrompt').textContent=deviceFirst()?'Select a route to see which paths remain possible.':
+ $('exercisePrompt').textContent=
   currentCase==='q2'?'Select a path to see its routes. Expand the scenario count to see which links fail.':
   'Select a forwarding path to inspect its configuration subspecifications.';
  $('exerciseNote').textContent=currentCase==='q4'?'F1 IP/BGP paths only. F2 SR policy and link-load subspecifications are not included.':'';
@@ -633,7 +634,7 @@ function renderQ2Paths(){
   $('options').replaceChildren();
   return;
  }
- const title=deviceFirst()?'Matching forwarding paths':currentCase==='q4'?'F1 forwarding paths':'Forwarding paths';
+ const title=currentCase==='q4'?'F1 forwarding paths':'Forwarding paths';
  const panel=document.querySelector('.options-panel');
  panel.hidden=false;
  panel.setAttribute('aria-label',title);
@@ -669,14 +670,14 @@ function q2RouteRow(r,priority,heading){
 
 function q2ChoiceLabels(){return [...priorityChoices.keys()].map(choiceLabel);}
 function q2ChoiceSummary(){
- if(!priorityChoices.size&&!deviceFirst()&&!comparisonRouter)return '';
+ if(!priorityChoices.size&&!comparisonRouter)return '';
  const labels=q2ChoiceLabels();
  const n=priorityState.matches.length;
  labels.push(n+' matching '+(n===1?'scenario':'scenarios'));
  return `<span class="q2-pick-summary" role="status">${esc(labels.join(' · '))}</span>`;
 }
 function q2RouteGrid(){
- const priority=deviceFirst()||q2PathIndex!==null;
+ const priority=q2PathIndex!==null;
  const selected=q2Path(), ranked=priorities.routeTables(priorityState,selected.path);
  const groups=priority?ranked:pathData().bgp_routes;
  const tables=D.cases[currentCase].deviceOrder.map(dev=>{
@@ -687,7 +688,7 @@ function q2RouteGrid(){
    return {...row,rank:match?.rank??(row.selected?1:null)};
   }).sort((a,b)=>a.prefix.localeCompare(b.prefix)||(a.rank??Infinity)-(b.rank??Infinity));
   const name=dev.toUpperCase();
-  const role=deviceFirst()||!priority?'':selected.path.includes(dev)?'On path':'Off path';
+  const role=!priority?'':selected.path.includes(dev)?'On path':'Off path';
   const options=entries.filter(r=>r.selectable).length;
   const all=priority&&options>1?
    `<button type="button" class="q2-device-reset" data-priority-reset="${dev}" aria-pressed="${!priorityChoices.has(dev)}"
@@ -701,11 +702,8 @@ function q2RouteGrid(){
    ${entries.map((r,i)=>q2RouteRow(r,priority,i===0?heading:'')).join('')}
   </tbody>`;
  }).join('');
- const control=deviceFirst()?
-  `<button type="button" class="q2-no-failure" data-clear-choices ${priorityChoices.size?'':'disabled'}>Clear choices</button>`:
-  `<button type="button" class="q2-no-failure" data-no-failure aria-pressed="${!priority}" title="Show the intersection across all branches and paths">Reset</button>`;
- const tools=deviceFirst()?`<div class="q2-route-tools">${control}${q2ChoiceSummary()}</div>`:
-  `<section class="q2-forwarding" aria-labelledby="q2PropagationHeading">
+ const control=`<button type="button" class="q2-no-failure" data-no-failure aria-pressed="${!priority}" title="Show the intersection across all branches and paths">Reset</button>`;
+ const tools=`<section class="q2-forwarding" aria-labelledby="q2PropagationHeading">
     <div class="q2-route-tools"><h2 id="q2PropagationHeading">${q2PropagationTitle}</h2>${q2ChoiceSummary()}${control}</div>
     ${!priority?'<p>Subspecs show the intersection across all branches and paths. The routing table below shows the no-failure reference configuration.</p>':''}
     <div class="q2-path-list">${pathData().paths.map(q2PathCard).join('')}</div>

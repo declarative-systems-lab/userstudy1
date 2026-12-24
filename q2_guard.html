@@ -13,7 +13,8 @@
   <script defer src="q2_guard_full.js"></script>
   <style>
     .header-links { margin-left: auto; flex-wrap: wrap; display: inline-flex; align-items: center; gap: 10px; font-size: 13px; }
-    .header-links a {
+    .header-links a, #fileTools button {
+      cursor: pointer;
       text-decoration: none;
       color: #52618c;
       background: #f0f2fb;
@@ -23,6 +24,7 @@
       font-weight: 550;
     }
     .header-links a:hover { background: #e3e7f7; color: #303e92; }
+    #fileStatus { overflow-wrap:anywhere; font-size:12px; }
     .guard-intro {
       grid-column: 1/-1;
       padding:16px;
@@ -241,6 +243,10 @@
   <div class="brand">SpecLens <span>USER STUDY</span></div>
   <span>Fault Tolerance</span>
   <div class="header-links">
+    <span id="fileTools" hidden>
+      <span id="fileStatus" role="status"></span>
+      <button type="button" id="saveFile" title="Save all Q2 Guard edits. Reconnect after reloading the page.">Save to file…</button>
+    </span>
     <label class="mode-toggle"><input id="showOriginalEditor" type="checkbox" checked><span>Edit subspecs</span></label>
   </div>
 </header>
@@ -455,18 +461,13 @@ window.addEventListener('DOMContentLoaded', () => {
 
   function renderSidebar() {
     const visible = STUDY.visibleCases || ['q1', 'q2', 'q3', 'q4'];
-    const items = visible.flatMap(id => id === 'q2' ? [id, 'q2copy'] : id === 'q3' ? ['q3_f1', id] : [id]);
+    const items = visible.flatMap(id => id === 'q3' ? ['q3_f1', id] : [id]);
     $('questionNav').innerHTML = items.map(id => {
-      const q = STUDY.cases[id] || (id === 'q2copy' ? { number: '2copy', title: 'Device priorities' } : { number: '3_F1', title: 'F1 Reachability & Link Load' });
-      const label = id === 'q2copy' ? 'Q2copy' : id === 'q3' ? 'Q3_F1F2' : id === 'q3_f1' ? 'Q3_F1' : 'Question ' + q.number;
+      const q = STUDY.cases[id] || { number: '3_F1', title: 'F1 Reachability & Link Load' };
+      const label = id === 'q3' ? 'Q3_F1F2' : id === 'q3_f1' ? 'Q3_F1' : 'Question ' + q.number;
       const btn = `<button type="button" data-href="index.html">${esc(label)} <b>${esc(q.title)}</b></button>`;
-      if (id === 'q2copy') {
-        return btn
-          + `<button type="button" data-href="q2_guard_explicit.html">Q2_Guard_V1 <b>Explicit 10 sub-blocks</b></button>`
-          + `<button type="button" class="active" aria-pressed="true">Q2_Guard_V2 <b>Route protection</b></button>`
-          + `<button type="button" data-href="q2_propagate.html">Q2_Propagate <b>Naive baseline</b></button>`;
-      }
-      return btn;
+      if (id !== 'q2') return btn;
+      return btn + `<button type="button" class="active" aria-pressed="true">Q2_Guard_V2 <b>Route protection</b></button>`;
     }).join('');
   }
 
@@ -636,10 +637,108 @@ window.addEventListener('DOMContentLoaded', () => {
   function intersection(obs) {
     return obs.length ? [...new Set(obs.map(o => o.constraint))].map(f => `(${f})`).join('\nAND\n') : 'true';
   }
-  function manualKey(item, scope) { return 'speclens:q2-guard:manual:v2:' + JSON.stringify([item.level, item.target, ...scope]); }
+  const fileTools = $('fileTools');
+  const fileButton = $('saveFile');
+  const fileStatus = $('fileStatus');
+  const fileName = 'q2_guard_simplifications.json';
+  const manualPrefix = 'speclens:q2-guard:manual:v2:';
+  const canLink = typeof window.showSaveFilePicker === 'function';
+  let linkedFile = null;
+  let writes = Promise.resolve();
+
+  function updateFileTools() {
+    fileTools.hidden = location.protocol !== 'file:' || !editToggle.checked;
+    fileButton.textContent = canLink ? (linkedFile ? 'Save as…' : 'Save to file…') : 'Download JSON';
+  }
+  updateFileTools();
+
+  function snapshot() {
+    const edits = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key?.startsWith(manualPrefix)) continue;
+      const [level, target, ...scope] = JSON.parse(key.slice(manualPrefix.length));
+      edits.push({level, target, scope, text: localStorage.getItem(key)});
+    }
+    // Include older global edits, respecting explicit clears in the current editor.
+    for (const item of Object.values(ITEM_BY_KEY)) {
+      const scope = ['global'];
+      if (localStorage.getItem(manualKey(item, scope)) !== null) continue;
+      const text = readText(item);
+      if (text) edits.push({level: item.level, target: item.target, scope, text});
+    }
+    return {format: 'q2-guard-manual-v1', edits};
+  }
+
+  function writeFile(link) {
+    writes = writes.then(async () => {
+      if (linkedFile !== link) return;
+      fileStatus.textContent = 'Saving…';
+      const data = snapshot();
+      const current = await link.handle.getFile();
+      if (current.lastModified !== link.modified || current.size !== link.size) {
+        throw new Error('File changed outside this page');
+      }
+      const stream = await link.handle.createWritable();
+      try {
+        await stream.write(JSON.stringify(data, null, 2));
+        await stream.close();
+      } catch (error) {
+        await stream.abort().catch(() => {});
+        throw error;
+      }
+      const saved = await link.handle.getFile();
+      link.modified = saved.lastModified;
+      link.size = saved.size;
+      fileStatus.textContent = saved.name + ' · ' + data.edits.length + ' edits';
+    }).catch(() => {
+      linkedFile = null;
+      updateFileTools();
+      fileStatus.textContent = 'File not updated. Save to a new file.';
+    });
+    return writes;
+  }
+
+  fileButton.addEventListener('click', async () => {
+    fileButton.disabled = true;
+    try {
+      const data = snapshot();
+      if (!data.edits.length) {
+        fileStatus.textContent = 'No saved edits on this page.';
+        return;
+      }
+      if (!canLink) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:'application/json'}));
+        a.download = fileName;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+        fileStatus.textContent = 'Download again after further edits.';
+        return;
+      }
+      const handle = await window.showSaveFilePicker({
+        suggestedName: fileName,
+        types: [{description:'Q2 simplifications', accept:{'application/json':['.json']}}]
+      });
+      await writes;
+      const file = await handle.getFile();
+      linkedFile = {handle, modified:file.lastModified, size:file.size};
+      updateFileTools();
+      await writeFile(linkedFile);
+    } catch (error) {
+      if (error.name !== 'AbortError') fileStatus.textContent = 'Could not export edits.';
+    } finally {
+      fileButton.disabled = false;
+    }
+  });
+
+  function manualKey(item, scope) { return manualPrefix + JSON.stringify([item.level, item.target, ...scope]); }
   function manual(item, scope, formula) {
     try { const v = localStorage.getItem(manualKey(item, scope)); if (v !== null) return v; } catch {}
-    return scope[0] === 'global' ? readText(item) : '';
+    const record = FULL[item.level + 's']?.[item.target];
+    if (scope[0] === 'global') return record?.english ?? readText(item);
+    const pathEnglish = record?.path_english?.[scope[1]];
+    return pathEnglish?.constraint === formula ? pathEnglish.english : '';
   }
   function formulaPreview(formula) {
     return formula.trim().toLowerCase() === 'true'
@@ -661,7 +760,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const text = manual(item, scope, formula);
     const status = scope[0] === 'global' ? '<div class="guard-save-status" role="status"></div>' : '';
     return `<div class="guard-edit-scope">${status}<div data-manual-preview>${text.trim() ? manualPreview(text) : formulaPreview(formula)}</div>
-      ${editToggle.checked ? `<details class="q2-raw"><summary>Original subspecification · edit</summary><pre class="guard-formula">${esc(formula)}</pre><form class="guard-manual q2-english-editor" data-key="${esc(manualKey(item, scope))}"><label>Manual simplification<textarea name="text" rows="3">${esc(text)}</textarea></label><div class="q2-english-actions"><button type="submit">Save</button><span role="status" aria-live="polite"></span></div><small>Saved for this specific subspecification in this browser.</small></form></details>` : ''}</div>`;
+      ${editToggle.checked ? `<details class="q2-raw"><summary>Original subspecification · edit</summary><pre class="guard-formula">${esc(formula)}</pre><form class="guard-manual q2-english-editor" data-key="${esc(manualKey(item, scope))}"><label>Manual simplification<textarea name="text" rows="3">${esc(text)}</textarea></label><div class="q2-english-actions"><button type="submit">Save</button><span role="status" aria-live="polite"></span></div><small>${linkedFile ? 'Save updates the selected file until you reload this page.' : 'Saved for this specific subspecification in this browser.'}</small></form></details>` : ''}</div>`;
   }
   function pathConstraint(item, path) {
     const obs = contributing(item, path);
@@ -701,6 +800,7 @@ window.addEventListener('DOMContentLoaded', () => {
     e.preventDefault();
     const value = form.elements.text.value;
     try { localStorage.setItem(form.dataset.key, value); } catch { form.querySelector('[role=status]').textContent = 'Could not save'; return; }
+    if (linkedFile) writeFile(linkedFile);
     const scope = form.closest('.guard-edit-scope');
     const preview = scope.querySelector('[data-manual-preview]');
     const original = form.closest('details').querySelector('pre').textContent;
@@ -865,6 +965,7 @@ window.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('scroll', updateTipPosition, true);
   window.addEventListener('resize', updateTipPosition);
   editToggle.addEventListener('change', () => {
+    updateFileTools();
     try { localStorage.setItem(editPreference, String(editToggle.checked)); } catch {}
     closeTip();
   });
