@@ -203,14 +203,21 @@
     .guard-columns { margin-top:12px; }
     .guard-columns h3 { margin:0; font-size:16px; color:#192f55; }
     .study-layout:not(.sidebar-collapsed) .guard-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
-    .study-layout:not(.sidebar-collapsed) .question-modes, .sidebar-collapsed .guard-columns h3 { display:none; }
+    .study-layout:not(.sidebar-collapsed) #questionModes, .sidebar-collapsed .expanded-questions, .sidebar-collapsed .guard-columns h3 { display:none; }
     @media(max-width:639px) {
       .study-layout:not(.sidebar-collapsed) .guard-columns { grid-template-columns:minmax(0,1fr); }
     }
-    .question-modes { display:flex; gap:7px; margin-bottom:12px; }
-    .question-modes button { flex:1; padding:7px 3px; background:white; color:#52618c; border:1px solid #dfe5ef; border-radius:6px; cursor:pointer; font-size:12px; }
-    .question-modes b { font-size:14px; margin-right:4px; }
-    .question-modes button[aria-pressed=true] { background:#eef0fc; color:#505db6; border-color:#abb4e3; font-weight:600; }
+    .question-modes { display:flex; gap:7px; margin:10px 0; }
+    .question-modes button, .question-modes .question-label {
+      width:47px; padding:7px 0; text-align:center; color:#52618c; background:white;
+      border:1px solid #dfe5ef; border-radius:6px; font:600 14px/1.35 system-ui,sans-serif;
+    }
+    .question-modes button { cursor:pointer; }
+    .question-modes button[aria-pressed=true], .question-modes .question-label {
+      background:#eef0fc; color:#505db6; border-color:#abb4e3;
+    }
+    .guard-task .question-context { color:#30466a; background:#f4f6fb; border-radius:6px; padding:8px 10px; }
+    .guard-task .task-note { color:#64728a; font-size:12px; }
     .guard-columns .option-diff-content { padding:6px 0; font-size:12px; line-height:1.5; }
     .guard-columns .config-reference { padding:0 8px 3px; }
     .guard-columns .option-diff-content > div { min-width:0; padding:1px 8px; gap:3px; }
@@ -225,9 +232,6 @@
     .guard-columns .option-list .diff-added { background:transparent; color:#237951; }
     .guard-columns .option-list .diff-sign { color:inherit; }
     .guard-columns .option-list div + .config-reference { margin-top:9px; }
-    .scenario-switch { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; margin:12px 0 8px; }
-    .scenario-switch button { text-align:left; line-height:1.5; background:white; color:#52618c; border:1px solid #dfe5ef; border-radius:6px; padding:6px 12px; font-weight:600; }
-    .scenario-switch button[aria-pressed=true] { background:#616bcc; border-color:#616bcc; color:white; }
     .guard-columns .option-list[hidden] { display:none; }
     #configuration { font:13px/normal ui-monospace,SFMono-Regular,Consolas,monospace; }
     #configuration .row.preview-context { background:#f3f5fb; }
@@ -295,9 +299,10 @@
     }
     .sidebar-collapsed #configuration .row { grid-template-columns:28px minmax(0,1fr); padding-left:2px; }
     .sidebar-collapsed #configuration .num { width:24px; }
-    .sidebar-collapsed .exercise-prompt-line, .sidebar-collapsed .question-modes span { display:none; }
-    .sidebar-collapsed .question-modes button { flex:0 0 47px; padding:8px 0; }
-    .sidebar-collapsed .question-modes b { margin:0; }
+    .sidebar-collapsed .guard-baseline .tags { gap:3px; margin-top:9px; }
+    .sidebar-collapsed .guard-baseline .tags span {
+      font-size:clamp(9px,2.65cqw,11.5px); padding:4px .55cqw; white-space:nowrap;
+    }
     /* Collapsing the navigator makes space for the exercise beside the configuration. */
     @media (min-width:1160px) {
       .q2-question .study-layout.sidebar-collapsed { padding-bottom:16px; }
@@ -313,8 +318,7 @@
       }
       .q2-question .sidebar-collapsed main>.guard-intro { margin:0; padding:14px 12px; }
       .sidebar-collapsed .guard-task { grid-column:auto; padding:14px 12px; overflow:auto; }
-      .sidebar-collapsed .guard-baseline .tags { gap:5px; margin-top:9px; }
-      .sidebar-collapsed .guard-baseline .tags span { font-size:12px; }
+
       .sidebar-collapsed .guard-topology-row { grid-template-columns:minmax(0,1fr); }
       /* The space below D and to the right of B fits the three path cards. */
       .sidebar-collapsed .guard-topology-row:has(#defenses:not([hidden])) {
@@ -336,7 +340,6 @@
       .q2-question .study-layout.sidebar-collapsed .workspace>.config-panel { min-height:0; }
       .sidebar-collapsed .panel-heading { padding:12px; gap:6px; }
       .sidebar-collapsed #devices, .sidebar-collapsed .legend { padding-inline:12px; }
-      .sidebar-collapsed .scenario-switch button { padding:5px 8px; font-size:12px; }
     }
   </style>
 </head>
@@ -408,25 +411,37 @@
 
     <section class="guard-task" aria-label="Question">
       <h2>Questions</h2>
-      <p class="exercise-prompt-line"><strong id="exercisePrompt"></strong></p>
-      <p id="exerciseNote"></p>
+      <p>Network operators need to modify device configurations to satisfy additional network specifications.</p>
+      <p><strong>Select all changes that preserve the previously verified fault-tolerant reachability specification.</strong></p>
+      <p class="task-note">Consider each change independently.</p>
       <div class="guard-columns" id="changeQuestions">
-        <div class="question-modes" id="questionModes" role="group" aria-label="Question type">
-          <button type="button" aria-pressed="true" aria-controls="failurePanel" aria-label="F Failure scenarios" title="Failure scenarios"><b>F</b><span> Failure scenarios</span></button>
-          <button type="button" aria-pressed="false" aria-controls="globalPanel" aria-label="G Global changes" title="Global changes"><b>G</b><span> Global changes</span></button>
+        <div class="question-modes" id="questionModes" role="group" aria-label="Choose a question">
+          <button type="button" aria-pressed="true" aria-controls="question1">Q1</button>
+          <button type="button" aria-pressed="false" aria-controls="question2">Q2</button>
+          <button type="button" aria-pressed="false" aria-controls="question3">Q3</button>
         </div>
         <section id="failurePanel" aria-label="Failure scenarios">
-          <h3>Failure scenarios</h3>
-          <div class="scenario-switch" id="scenarioSwitch" role="group" aria-label="Failed links">
-            <button type="button" aria-pressed="true" aria-controls="failureDX">Only D–X fails. All other links are up.</button>
-            <button type="button" aria-pressed="false" aria-controls="failureDXAX">D–X and A–X fail simultaneously. All other links are up.</button>
+          <h3>F · Failure scenarios</h3>
+          <div class="question-modes expanded-questions" id="scenarioSwitch" role="group" aria-label="Choose a failure scenario">
+            <button type="button" aria-pressed="true" aria-controls="question1">Q1</button>
+            <button type="button" aria-pressed="false" aria-controls="question2">Q2</button>
           </div>
-          <div class="option-list" id="failureDX" role="group" aria-label="D–X failure"></div>
-          <div class="option-list" id="failureDXAX" role="group" aria-label="D–X and A–X failures" hidden></div>
+          <div id="question1">
+            <p class="question-context">Suppose the primary link between D and X goes down while all other links remain operational.</p>
+            <div class="option-list" id="failureDX" role="group" aria-label="Q1 · D–X failure"></div>
+          </div>
+          <div id="question2" hidden>
+            <p class="question-context">Suppose the primary link between D and X and the link between A and X go down at the same time. All other links remain operational.</p>
+            <div class="option-list" id="failureDXAX" role="group" aria-label="Q2 · D–X and A–X failures"></div>
+          </div>
         </section>
         <section id="globalPanel" aria-label="Global changes">
           <h3>Global changes</h3>
-          <div class="option-list" id="globalOptions"></div>
+          <div class="question-modes expanded-questions"><span class="question-label">Q3</span></div>
+          <div id="question3">
+            <p class="question-context">Suppose the network must meet the specification when all links are operational and whenever any one or two links go down.</p>
+            <div class="option-list" id="globalOptions" role="group" aria-label="Q3 · Global changes"></div>
+          </div>
         </section>
       </div>
     </section>
@@ -682,9 +697,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 
   const exercise = Q2_CASE.exercise;
-  $('exercisePrompt').textContent = exercise.prompt;
-  $('exerciseNote').textContent = exercise.note;
-  // Each scenario owns its checkboxes, so switching questions preserves both answers.
+  // Keep each question’s checkboxes mounted across layout changes.
   const optionLists = [
     [$('globalOptions'), exercise.options],
     [$('failureDX'), exercise.failureOptions],
@@ -699,19 +712,30 @@ window.addEventListener('DOMContentLoaded', () => {
     </div>`).join('');
 
   }
-  for (const group of [$('questionModes'), $('scenarioSwitch')]) {
-    group.addEventListener('click', event => {
-      const selected = event.target.closest('button');
-      if (!selected || selected.getAttribute('aria-pressed') === 'true') return;
-      closeTip();
-      clearDiff();
-      for (const button of group.querySelectorAll('button')) {
-        button.setAttribute('aria-pressed', String(button === selected));
-        $(button.getAttribute('aria-controls')).hidden = button !== selected;
-      }
-      group.closest('.guard-task').scrollTop = 0;
-    });
+  let activeQuestion = 'question1';
+  let lastFailure = activeQuestion;
+  function syncQuestions() {
+    const collapsed = $('studyLayout').classList.contains('sidebar-collapsed');
+    const showGlobal = activeQuestion === 'question3';
+    $('failurePanel').hidden = collapsed && showGlobal;
+    $('globalPanel').hidden = collapsed && !showGlobal;
+    $('question1').hidden = lastFailure !== 'question1';
+    $('question2').hidden = lastFailure !== 'question2';
+    for (const button of $('changeQuestions').querySelectorAll('.question-modes button')) {
+      const current = button.parentElement === $('scenarioSwitch') ? lastFailure : activeQuestion;
+      button.setAttribute('aria-pressed', String(button.getAttribute('aria-controls') === current));
+    }
+    if (previewRef?.closest('[hidden]')) clearDiff();
+    $('changeQuestions').closest('.guard-task').scrollTop = 0;
   }
+  $('changeQuestions').addEventListener('click', event => {
+    const selected = event.target.closest('.question-modes button');
+    if (!selected) return;
+    closeTip();
+    activeQuestion = selected.getAttribute('aria-controls');
+    if (activeQuestion !== 'question3') lastFailure = activeQuestion;
+    syncQuestions();
+  });
 
   function optionBlocks(option, rows) {
     const original = option.diff.find(d => d.type === 'removed').annotated;
@@ -1241,11 +1265,7 @@ window.addEventListener('DOMContentLoaded', () => {
   $('toggleQuestions').addEventListener('click', () => {
     closeTip();
     const collapsed = $('studyLayout').classList.toggle('sidebar-collapsed');
-    for (const button of $('questionModes').querySelectorAll('button')) {
-      const panel = $(button.getAttribute('aria-controls'));
-      panel.hidden = collapsed && button.getAttribute('aria-pressed') !== 'true';
-      if (panel.hidden && panel.contains(previewRef)) clearDiff();
-    }
+    syncQuestions();
     const toggle = $('toggleQuestions');
     if (collapsed) document.querySelector('header').prepend(toggle);
     else document.querySelector('.sidebar-heading').append(toggle);
