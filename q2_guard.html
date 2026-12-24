@@ -36,7 +36,7 @@
     .guard-map, .guard-question { min-width:0; }
     .guard-question { border-left:1px solid #e0e5ef; padding:0 0 0 20px; }
     .guard-question h2 { margin:0 0 6px; font-size:16px; line-height:1.35; color:#192f55; }
-    .guard-question .guard-specification { margin:0 0 5px; font-size:15px; font-weight:600; color:#233b61; }
+    .guard-question .guard-specification { margin:0 0 5px; font-size:15px; font-weight:400; color:#233b61; }
     .guard-intro p, .guard-note { margin: 0; font-size: 13px; line-height: 1.55; color: #526482; }
     .guard-baseline .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
     .guard-baseline .tags span { font-size: 13px; }
@@ -182,8 +182,6 @@
     @media (min-width: 821px) {
       .q2-question .study-layout:not(.reading-mode):not(.sidebar-collapsed) { grid-template-columns:130px minmax(0,1fr); }
       .q2-question .question-sidebar .questions button { padding-left:8px; padding-right:8px; }
-      .q2-question .study-layout:not(.reading-mode).sidebar-collapsed { grid-template-columns:44px minmax(0,1fr); gap:14px; }
-      .q2-question .sidebar-collapsed .sidebar-heading { min-height:42px; padding:6px; }
     }
     .q2-question .study-layout:not(.reading-mode)>main { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
     .q2-question main>.guard-intro,.q2-question main>.workspace { grid-column:auto; min-width:0; }
@@ -201,12 +199,59 @@
     .guard-rib-table tr.active { background:#e8f5ed; }
     .guard-task { grid-column:1 / -1; padding:16px 18px; background:#fff; border:1px solid #e0e5ef; border-radius:10px; color:#526482; font-size:13px; line-height:1.5; }
     .guard-task p { margin:0 0 4px; }
-    .guard-task p:last-child { margin-bottom:0; }
+    .guard-task { min-width:0; }
+    .guard-columns { margin-top:12px; }
+    .guard-columns h3 { margin:0; font-size:16px; color:#192f55; }
+    .study-layout:not(.sidebar-collapsed) .guard-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+    .study-layout:not(.sidebar-collapsed) .question-modes, .sidebar-collapsed .guard-columns h3 { display:none; }
+    @media(max-width:639px) {
+      .study-layout:not(.sidebar-collapsed) .guard-columns { grid-template-columns:minmax(0,1fr); }
+    }
+    .question-modes { display:flex; gap:7px; margin-bottom:12px; }
+    .question-modes button { flex:1; padding:7px 3px; background:white; color:#52618c; border:1px solid #dfe5ef; border-radius:6px; cursor:pointer; font-size:12px; }
+    .question-modes b { font-size:14px; margin-right:4px; }
+    .question-modes button[aria-pressed=true] { background:#eef0fc; color:#505db6; border-color:#abb4e3; font-weight:600; }
+    .guard-columns .option-diff-content { padding:6px 0; font-size:12px; line-height:1.5; }
+    .guard-columns .config-reference { padding:0 8px 3px; }
+    .guard-columns .option-diff-content > div { min-width:0; padding:1px 8px; gap:3px; }
+    .guard-columns .diff-sign { flex:0 0 10px; }
+    .guard-columns .option-diff-content code, .guard-columns .option-diff-content .config-field { white-space:pre-wrap; overflow-wrap:anywhere; min-width:0; max-width:100%; }
+    .guard-columns .study-option { min-width:0; }
+    .guard-task > h2 { margin:0 0 10px; font-size:16px; color:#192f55; }
+    .guard-columns .option-list { margin-top:10px; gap:9px; grid-template-columns:minmax(0,1fr); color:#27334a; }
+    .guard-columns .option-list .option-row { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:10px; }
+    .guard-columns .option-list .option-row > input { margin:0; accent-color:#616bcc; cursor:pointer; }
+    .guard-columns .option-list .diff-removed { background:transparent; color:#b83f50; }
+    .guard-columns .option-list .diff-added { background:transparent; color:#237951; }
+    .guard-columns .option-list .diff-sign { color:inherit; }
+    .guard-columns .option-list div + .config-reference { margin-top:9px; }
+    .scenario-switch { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; margin:12px 0 8px; }
+    .scenario-switch button { text-align:left; line-height:1.5; background:white; color:#52618c; border:1px solid #dfe5ef; border-radius:6px; padding:6px 12px; font-weight:600; }
+    .scenario-switch button[aria-pressed=true] { background:#616bcc; border-color:#616bcc; color:white; }
+    .guard-columns .option-list[hidden] { display:none; }
+    #configuration { font:13px/normal ui-monospace,SFMono-Regular,Consolas,monospace; }
+    #configuration .row.preview-context { background:#f3f5fb; }
+    #configuration .row.preview-removed { background:#fff0f0; border-left-color:#dc8791; color:#b83f50; }
+    #configuration .row.preview-added { background:#edfaf1; border-left-color:#6bb48e; color:#237951; }
+    #configuration .preview-removed .num::after { content:" −"; color:#b83f50; font-weight:700; }
+    #configuration .preview-added .num { text-align:right; color:#237951; font-weight:700; }
+    #changeQuestions .config-reference[aria-pressed=true] { color:#525cb3; text-decoration:underline; }
     #defenses { margin:0 0 18px; grid-column:2; grid-row:1; grid-template-columns:1fr; gap:6px; align-self:end; }
-    .defense { padding:7px; font-size:11px; }
+    .defense { padding:7px 5px; font-size:11px; }
     .defense h2 { font-size:11px; margin-bottom:4px; }
     .defense .competitor-choice { font-size:11px; padding:4px 6px; }
-    #propagation { margin-top:8px; }
+    #propagation { margin-top:8px; width:100%; }
+    /* Reserve three trigger rows and keep both Block choices on one line. */
+    #defenses { grid-template-rows:minmax(73px,auto) auto auto; }
+    #defenses .block > div { display:flex; gap:4px; }
+    #defenses .block .competitor-choice { margin-right:0; padding-inline:4px; white-space:nowrap; }
+    #trigger { align-self:end; --ink:#344968; --wash:#f1f4fa; }
+    #trigger h2::before { content:none; }
+    #trigger .conditions { display:grid; grid-template-columns:9ch max-content; gap:0 15px; font:11px/14px ui-monospace,monospace; color:var(--ink); }
+    #trigger .trigger-links { text-align:center; white-space:nowrap; }
+    #trigger .state { display:flex; align-items:center; gap:4px; font-family:system-ui,sans-serif; }
+    #trigger .state::before { content:""; width:9px; height:9px; border-radius:50%; background:#20a365; }
+    #trigger .down::before { background:#df4141; }
     @media(min-width:640px) {
       .q2-question .study-layout:not(.reading-mode)>main { align-items:stretch; }
       .q2-question main>.guard-intro, .q2-question main>.workspace { height:clamp(600px, 75vh, 850px); }
@@ -214,6 +259,9 @@
       .q2-question main>.workspace { align-items:stretch; }
       .q2-question main>.workspace>.config-panel { height:100%; overflow:hidden; display:flex; flex-direction:column; }
       .q2-question main>.workspace>.config-panel > #configuration { flex:1; min-height:0; max-height:none; overflow:auto; }
+    }
+    @container (width > 504px) {
+      #defenses { justify-self:start; width:150px; margin-left:-18px; }
     }
     @media(max-width:960px) {
       .q2-question #studyLayout { grid-template-columns:minmax(0,1fr); gap:10px; padding:10px; }
@@ -231,10 +279,64 @@
     @container (max-width:330px) {
       #propagation { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
     }
-    @container (max-width: 520px) {
+    @container (max-width: 504px) {
       .guard-topology-row { grid-template-columns:minmax(0,1fr); }
       .guard-network .guard-diagram { grid-column:1; grid-row:1; }
       .guard-network #routesBelow:not([hidden]), #defenses:not([hidden]) { grid-column:1; grid-row:2; justify-self:center; max-width:100%; overflow-x:auto; margin:0; }
+      #defenses:not([hidden]) { width:150px; position:relative; right:clamp(0px, 50cqw - 75px, 18px); }
+    }
+    .q2-question #studyLayout.sidebar-collapsed { grid-template-columns:minmax(0,1fr); }
+    .sidebar-collapsed > .question-sidebar { display:none; }
+    header > #toggleQuestions { display:grid; place-items:center; flex:none; width:28px; height:28px; border:0; border-radius:5px; color:#64709c; background:#f0f2fb; cursor:pointer; }
+    header > #toggleQuestions:hover { background:#e3e7f7; }
+    @media (min-width:961px) {
+      .q2-question #studyLayout.sidebar-collapsed { padding-inline:14px; }
+      header:has(> #toggleQuestions) { padding-left:14px; column-gap:14px; }
+    }
+    .sidebar-collapsed #configuration .row { grid-template-columns:28px minmax(0,1fr); padding-left:2px; }
+    .sidebar-collapsed #configuration .num { width:24px; }
+    .sidebar-collapsed .exercise-prompt-line, .sidebar-collapsed .question-modes span { display:none; }
+    .sidebar-collapsed .question-modes button { flex:0 0 47px; padding:8px 0; }
+    .sidebar-collapsed .question-modes b { margin:0; }
+    /* Collapsing the navigator makes space for the exercise beside the configuration. */
+    @media (min-width:1160px) {
+      .q2-question .study-layout.sidebar-collapsed { padding-bottom:16px; }
+      .q2-question .study-layout.sidebar-collapsed:not(.reading-mode)>main {
+        --question-base:clamp(350px,28.5vw,460px);
+        --question-extra:clamp(12px,calc(10vw - 104px),30px);
+        grid-template-columns:max(362px, calc((100% - 24px - var(--question-base)) * 31 / 72))
+          minmax(0,1fr) calc(var(--question-base) + var(--question-extra));
+        gap:12px;
+      }
+      .q2-question .sidebar-collapsed main > :is(.guard-intro,.workspace,.guard-task) {
+        height:calc(100dvh - 116px); min-height:0;
+      }
+      .q2-question .sidebar-collapsed main>.guard-intro { margin:0; padding:14px 12px; }
+      .sidebar-collapsed .guard-task { grid-column:auto; padding:14px 12px; overflow:auto; }
+      .sidebar-collapsed .guard-baseline .tags { gap:5px; margin-top:9px; }
+      .sidebar-collapsed .guard-baseline .tags span { font-size:12px; }
+      .sidebar-collapsed .guard-topology-row { grid-template-columns:minmax(0,1fr); }
+      /* The space below D and to the right of B fits the three path cards. */
+      .sidebar-collapsed .guard-topology-row:has(#defenses:not([hidden])) {
+        --diagram-width:min(460px, 100cqw - 44px);
+        grid-template-columns:minmax(0,1fr) 150px;
+      }
+      .sidebar-collapsed .guard-topology-row:has(#defenses:not([hidden])) .guard-diagram {
+        grid-area:1/1/2/3; width:var(--diagram-width); margin:0 auto 0 0;
+      }
+      .sidebar-collapsed #defenses:not([hidden]) {
+        grid-area:1/2; position:relative; right:auto; align-self:end;
+        margin:calc(var(--diagram-width) * .40) 0 0;
+      }
+      @media (max-height:800px) {
+        .sidebar-collapsed .guard-map:has(#defenses:not([hidden])) #ribControl[hidden] { display:none; }
+        .sidebar-collapsed #defenses .defense { padding-block:5px; }
+      }
+      .sidebar-collapsed .guard-network #routesBelow:not([hidden]) { grid-area:2/1; margin:0; justify-self:center; max-width:100%; overflow:auto; }
+      .q2-question .study-layout.sidebar-collapsed .workspace>.config-panel { min-height:0; }
+      .sidebar-collapsed .panel-heading { padding:12px; gap:6px; }
+      .sidebar-collapsed #devices, .sidebar-collapsed .legend { padding-inline:12px; }
+      .sidebar-collapsed .scenario-switch button { padding:5px 8px; font-size:12px; }
     }
   </style>
 </head>
@@ -270,10 +372,10 @@
       <div class="guard-overview">
         <div class="guard-question">
           <h2>Network Specification</h2>
-          <p class="guard-specification">Will D always choose a route originated by X if up to two links fail?</p>
-          <p>Both X (primary) and S (backup) advertise <strong>5.5.5.5/32</strong>.</p>
+          <p class="guard-specification">Router <strong>D</strong> always chooses a route to <strong>P</strong>=<strong>5.5.5.5/32</strong> originated by <strong>X</strong> under up to 2 link failures.</p>
+          <p>Both X (primary) and S (backup) advertise <strong>P</strong>. Each link represents an eBGP session.</p>
           <div class="guard-baseline" id="baselineInstructions">
-            <div class="tags"><span>Preferred site: X</span><span>Backup site: S</span><span>Destination: D</span><span>k ≤ 2 link failures</span></div>
+            <div class="tags"><span>Preferred origin: X</span><span>Backup origin: S</span><span>Target router: D</span><span>Failure scope: k ≤ 2</span></div>
           </div>
         </div>
         <div class="guard-controls guard-map">
@@ -304,7 +406,30 @@
       </section>
     </div>
 
-    <section class="guard-task" aria-label="Question"><p><strong>Select all changes that preserve this specification (possibly none).</strong></p><p>Apply each change independently; keep all other settings unchanged.</p></section>
+    <section class="guard-task" aria-label="Question">
+      <h2>Questions</h2>
+      <p class="exercise-prompt-line"><strong id="exercisePrompt"></strong></p>
+      <p id="exerciseNote"></p>
+      <div class="guard-columns" id="changeQuestions">
+        <div class="question-modes" id="questionModes" role="group" aria-label="Question type">
+          <button type="button" aria-pressed="true" aria-controls="failurePanel" aria-label="F Failure scenarios" title="Failure scenarios"><b>F</b><span> Failure scenarios</span></button>
+          <button type="button" aria-pressed="false" aria-controls="globalPanel" aria-label="G Global changes" title="Global changes"><b>G</b><span> Global changes</span></button>
+        </div>
+        <section id="failurePanel" aria-label="Failure scenarios">
+          <h3>Failure scenarios</h3>
+          <div class="scenario-switch" id="scenarioSwitch" role="group" aria-label="Failed links">
+            <button type="button" aria-pressed="true" aria-controls="failureDX">Only D–X fails. All other links are up.</button>
+            <button type="button" aria-pressed="false" aria-controls="failureDXAX">D–X and A–X fail simultaneously. All other links are up.</button>
+          </div>
+          <div class="option-list" id="failureDX" role="group" aria-label="D–X failure"></div>
+          <div class="option-list" id="failureDXAX" role="group" aria-label="D–X and A–X failures" hidden></div>
+        </section>
+        <section id="globalPanel" aria-label="Global changes">
+          <h3>Global changes</h3>
+          <div class="option-list" id="globalOptions"></div>
+        </section>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -343,6 +468,12 @@ window.addEventListener('DOMContentLoaded', () => {
   const propagations = GUARD.paths.map(path => ({
     ...path, hops: [...path.path].reverse(), route: [...path.path].reverse().join(' → ').toUpperCase()
   }));
+  // Use the topology's link order within each condition.
+  const triggers = {
+    d_x: [['x-d', 'Up']],
+    d_a_x: [['x-d', 'Down'], ['x-a ∧ a-d', 'Up']],
+    d_b_x: [['x-d', 'Down'], ['x-a ∨ a-d', 'Down'], ['x-b ∧ b-d', 'Up']],
+  };
   const baseline = { id: 'no-failures', route: 'No failure' };
   const views = [baseline, ...propagations];
   let focusPath = baseline;
@@ -436,6 +567,12 @@ window.addEventListener('DOMContentLoaded', () => {
       return `<button type="button" class="competitor-choice" data-competitor="${esc(c.id)}" aria-controls="topologyBox" aria-pressed="${focusedCompetitor?.id === c.id}">${esc(route)}</button>`;
     }).join('');
     $('defenses').innerHTML = `
+      <section class="defense" id="trigger">
+        <h2>Trigger</h2>
+        <div class="conditions">${triggers[focusPath.path.join('_')].map(([links, state]) =>
+          `<span class="trigger-links">${links}</span><span class="state ${state.toLowerCase()}">${state}</span>`
+        ).join('')}</div>
+      </section>
       <section class="defense protect">
         <h2>Protect</h2>
         <button type="button" class="competitor-choice" data-protect aria-pressed="${protectSelected}">${esc(focusPath.route)}</button>
@@ -544,7 +681,134 @@ window.addEventListener('DOMContentLoaded', () => {
     return html + esc(row.annotated.slice(pos));
   }
 
-  function renderConfig() {
+  const exercise = Q2_CASE.exercise;
+  $('exercisePrompt').textContent = exercise.prompt;
+  $('exerciseNote').textContent = exercise.note;
+  // Each scenario owns its checkboxes, so switching questions preserves both answers.
+  const optionLists = [
+    [$('globalOptions'), exercise.options],
+    [$('failureDX'), exercise.failureOptions],
+    [$('failureDXAX'), exercise.failureOptions],
+  ];
+  for (const [list, options] of optionLists) {
+    const prefix = list.id === 'globalOptions' ? '' : list.id + '-';
+    list.innerHTML = options.map(o => `
+    <div class="option-row">
+      <input type="checkbox" data-answer="${prefix}${esc(o.id)}" aria-label="${esc(o.title)}">
+      <article class="study-option"><div class="option-diff-content"></div></article>
+    </div>`).join('');
+
+  }
+  for (const group of [$('questionModes'), $('scenarioSwitch')]) {
+    group.addEventListener('click', event => {
+      const selected = event.target.closest('button');
+      if (!selected || selected.getAttribute('aria-pressed') === 'true') return;
+      closeTip();
+      clearDiff();
+      for (const button of group.querySelectorAll('button')) {
+        button.setAttribute('aria-pressed', String(button === selected));
+        $(button.getAttribute('aria-controls')).hidden = button !== selected;
+      }
+      group.closest('.guard-task').scrollTop = 0;
+    });
+  }
+
+  function optionBlocks(option, rows) {
+    const original = option.diff.find(d => d.type === 'removed').annotated;
+    const changed = rows.find(row => row.annotated === original);
+    const blocks = [{start:changed.number - option.diff.findIndex(d => d.type === 'removed'),
+      end:changed.number, diff:option.diff}];
+    const prefixList = changed.text.match(/^ip prefix-list (\S+)/)?.[1];
+    if (!prefixList) return blocks;
+
+    // Include each route-map clause that uses the changed prefix list.
+    rows.forEach((row, i) => {
+      if (!row.text.startsWith('route-map ')) return;
+      let j = i + 1;
+      while (j < rows.length && /^\s+\S/.test(rows[j].text)) j++;
+      const clause = rows.slice(i, j);
+      if (!clause.some(r => r.text.trim() === 'match ip address prefix-list ' + prefixList)) return;
+      blocks.push({start:row.number, end:clause.at(-1).number, referenceOnly:true,
+        diff:clause.map(r => ({type:'context', annotated:r.annotated}))});
+    });
+    return blocks;
+  }
+
+  const diffBlocks = new WeakMap();
+  const plainConfig = annotated => annotated.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+
+  function renderOptionDiffs() {
+    const configs = activeConfigs();
+    for (const [list, options] of optionLists) {
+      renderListDiffs(list, options, configs);
+    }
+  }
+
+  function renderListDiffs(list, options, configs) {
+    options.forEach((o, index) => {
+      const content = list.children[index].querySelector('.option-diff-content');
+      const blocks = optionBlocks(o, configs[o.device]);
+      content.innerHTML = blocks.map(({start, end, diff, referenceOnly}) => {
+        const header = `<button type="button" class="config-reference" aria-pressed="false" data-reference="${o.device}" data-line="${start}" data-end="${end}">@@ ${o.device.toUpperCase()} Configuration ${start},${end} @@</button>`;
+        return header + diff.map(d => {
+          const text = plainConfig(d.annotated);
+          const sign = d.type === 'removed' ? '−' : d.type === 'added' ? '+' : ' ';
+          const code = referenceOnly || d.type === 'added' ? esc(text) : annotatedLine({text, annotated:d.annotated});
+          return `<div class="diff-${d.type}"><span class="diff-sign">${sign}</span><code>${code}</code></div>`;
+        }).join('');
+      }).join('');
+      content.querySelectorAll('.config-reference').forEach((ref, i) => diffBlocks.set(ref, blocks[i]));
+    });
+  }
+
+  let previewRef = null;
+
+  function clearDiff() {
+    if (!previewRef) return;
+    previewRef.setAttribute('aria-pressed', 'false');
+    previewRef = null;
+    const panel = $('configuration');
+    panel.querySelector('.preview-added')?.remove();
+    panel.querySelectorAll('.preview-removed, .preview-context').forEach(row =>
+      row.classList.remove('preview-removed', 'preview-context'));
+  }
+
+  function showDiff(ref) {
+    previewRef = ref;
+    ref.setAttribute('aria-pressed', 'true');
+    const {start, end, diff, referenceOnly} = diffBlocks.get(ref);
+    const panel = $('configuration');
+    const rowAt = n => panel.querySelector(`[data-config-line="${n}"]`);
+    const target = rowAt(referenceOnly ? start : end);
+    if (referenceOnly) {
+      for (let n = start; n <= end; n++) rowAt(n).classList.add('preview-context');
+    } else {
+      target.classList.add('preview-removed');
+      const replacement = diff.find(d => d.type === 'added');
+      if (replacement) {
+        const added = document.createElement('div');
+        added.className = 'row preview-added';
+        added.innerHTML = '<span class="num">+</span><code></code>';
+        added.querySelector('code').textContent = plainConfig(replacement.annotated);
+        target.after(added);
+      }
+    }
+    panel.scrollTop += target.getBoundingClientRect().top - panel.getBoundingClientRect().top - (panel.clientHeight - target.offsetHeight) / 2;
+  }
+
+  $('changeQuestions').addEventListener('click', e => {
+    const ref = e.target.closest('[data-reference]');
+    if (!ref) return;
+    closeTip();
+    const same = ref === previewRef;
+    clearDiff();
+    if (same) return;
+    switchDevice(ref.dataset.reference, ref);
+  });
+
+  function renderConfig(ref = null) {
+    clearDiff();
+    if (!ref) renderOptionDiffs();
     closeTip();
     const rows = activeConfigs()[device] || [];
     const role = selectedRole();
@@ -558,7 +822,8 @@ window.addEventListener('DOMContentLoaded', () => {
       return `<div data-config-line="${row.number}" class="row${role && rowMatchesSelection(row) ? ' route-hit' : ''}${isComment ? ' cfg-comment' : ''}"><span class="num">${row.number}</span><code>${annotatedLine(row)}</code></div>`;
     }).join('');
     $('configuration').scrollTop = 0;
-    if (role) $('configuration').querySelector('.row.route-hit')?.scrollIntoView({ block: 'nearest' });
+    if (ref) showDiff(ref);
+    else if (role) $('configuration').querySelector('.row.route-hit')?.scrollIntoView({ block: 'nearest' });
     $('tipHint').textContent = DISPLAY.devices[device]
       ? 'Hover to preview a subspecification. Click to pin it.'
       : 'No custom routing policies (standard default eBGP).';
@@ -838,7 +1103,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 
   function positionTip() {
-    const row = anchor.closest('.row').getBoundingClientRect();
+    const row = (anchor.closest('.row') || anchor).getBoundingClientRect();
     const field = anchor.getBoundingClientRect();
     const margin = 12, gap = 6;
     const above = row.top - margin - gap;
@@ -878,11 +1143,11 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!selectedKey) closeTip();
   }
 
-  function switchDevice(dev) {
+  function switchDevice(dev, ref = null) {
     device = dev;
     renderTopology();
     renderRoutes();
-    renderConfig();
+    renderConfig(ref);
   }
 
   $('showRib').addEventListener('change', renderTopology);
@@ -929,33 +1194,36 @@ window.addEventListener('DOMContentLoaded', () => {
       if (e.detail === 0) tip.querySelector('summary')?.focus({ preventScroll: true });
       return;
     }
-    if (selectedKey && e.target.closest('.config-panel') && !e.target.closest('button, input, label, a, summary')) closeTip();
+    if (e.target.closest('.config-panel') && !e.target.closest('button, input, label, a, summary')) clearDiff();
+    if (selectedKey && e.target.closest('.config-panel, .guard-columns .option-list') && !e.target.closest('button, input, label, a, summary')) closeTip();
   });
 
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { closeTip(); return; }
+    if (e.key === 'Escape') { closeTip(); clearDiff(); return; }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.node, .q2-fault-node')) {
       e.preventDefault();
       e.target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     }
   });
 
-  $('configuration').addEventListener('mouseover', e => {
-    const btn = e.target.closest('.config-field');
-    if (btn && !btn.contains(e.relatedTarget)) showTip(btn);
-  });
-  $('configuration').addEventListener('mouseout', e => {
-    if (e.target.closest('.config-field')) hidePreview();
-  });
-  $('configuration').addEventListener('focusin', e => {
-    if (e.target.matches('.config-field')) showTip(e.target);
-  });
-  $('configuration').addEventListener('focusout', hidePreview);
+  for (const panel of [$('configuration'), $('changeQuestions')]) {
+    panel.addEventListener('mouseover', e => {
+      const btn = e.target.closest('.config-field');
+      if (btn && !btn.contains(e.relatedTarget)) showTip(btn);
+    });
+    panel.addEventListener('mouseout', e => {
+      if (e.target.closest('.config-field')) hidePreview();
+    });
+    panel.addEventListener('focusin', e => {
+      if (e.target.matches('.config-field')) showTip(e.target);
+    });
+    panel.addEventListener('focusout', hidePreview);
+  }
   function updateTipPosition(e) {
     if (!anchor || (e.target !== window && tip.contains(e.target))) return;
-    if (!selectedKey) { closeTip(); return; }
+    if (!selectedKey && !anchor.matches(':hover, :focus-visible')) { closeTip(); return; }
     const field = anchor.getBoundingClientRect();
-    const panel = $('configuration').getBoundingClientRect();
+    const panel = anchor.closest('#configuration, .guard-columns .option-list').getBoundingClientRect();
     if (field.bottom <= Math.max(0, panel.top) || field.top >= Math.min(innerHeight, panel.bottom)) {
       closeTip();
       return;
@@ -971,18 +1239,34 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 
   $('toggleQuestions').addEventListener('click', () => {
+    closeTip();
     const collapsed = $('studyLayout').classList.toggle('sidebar-collapsed');
+    for (const button of $('questionModes').querySelectorAll('button')) {
+      const panel = $(button.getAttribute('aria-controls'));
+      panel.hidden = collapsed && button.getAttribute('aria-pressed') !== 'true';
+      if (panel.hidden && panel.contains(previewRef)) clearDiff();
+    }
+    const toggle = $('toggleQuestions');
+    if (collapsed) document.querySelector('header').prepend(toggle);
+    else document.querySelector('.sidebar-heading').append(toggle);
+    toggle.focus({ preventScroll:true });
     $('questionNav').hidden = collapsed;
     $('toggleQuestions').setAttribute('aria-expanded', String(!collapsed));
     $('toggleQuestions').title = collapsed ? 'Show questions' : 'Hide questions';
     $('toggleQuestions').setAttribute('aria-label', $('toggleQuestions').title);
   });
 
+  function refreshConfigView() {
+    const list = previewRef?.closest('.option-list');
+    const index = list && [...list.querySelectorAll('.config-reference')].indexOf(previewRef);
+    if (list) renderOptionDiffs();
+    renderConfig(list?.querySelectorAll('.config-reference')[index]);
+  }
   $('fullConfig').addEventListener('change', () => {
     renderPropagation();
-    renderConfig();
+    refreshConfigView();
   });
-  $('showSubspecs').addEventListener('change', renderConfig);
+  $('showSubspecs').addEventListener('change', refreshConfigView);
 
   renderSidebar();
   renderPropagation();
