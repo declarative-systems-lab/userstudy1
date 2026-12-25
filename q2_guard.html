@@ -237,7 +237,9 @@
     #configuration .row.preview-context { background:#f3f5fb; }
     #configuration .row.preview-removed { background:#fff0f0; border-left-color:#dc8791; color:#b83f50; }
     #configuration .row.preview-added { background:#edfaf1; border-left-color:#6bb48e; color:#237951; }
-    #configuration .preview-removed .num::after { content:" −"; color:#b83f50; font-weight:700; }
+    #configuration .num { white-space:nowrap; }
+    #configuration .preview-removed .num { display:flex; justify-content:flex-end; gap:2px; }
+    #configuration .preview-removed .num::after { content:"−"; color:#b83f50; font-weight:700; }
     #configuration .preview-added .num { text-align:right; color:#237951; font-weight:700; }
     #changeQuestions .config-reference[aria-pressed=true] { color:#525cb3; text-decoration:underline; }
     #defenses { margin:0 0 18px; grid-column:2; grid-row:1; grid-template-columns:1fr; gap:6px; align-self:end; }
@@ -299,6 +301,7 @@
     }
     .sidebar-collapsed #configuration .row { grid-template-columns:28px minmax(0,1fr); padding-left:2px; }
     .sidebar-collapsed #configuration .num { width:24px; }
+    .sidebar-collapsed #configuration :is(.preview-added,.preview-removed) .num { width:26px; }
     .sidebar-collapsed .guard-baseline .tags { gap:3px; margin-top:9px; }
     .sidebar-collapsed .guard-baseline .tags span {
       font-size:clamp(9px,2.65cqw,11.5px); padding:4px .55cqw; white-space:nowrap;
@@ -873,10 +876,13 @@ window.addEventListener('DOMContentLoaded', () => {
   function fullPath(path) {
     return FULL.paths.find(p => p.path.join('/') === path.path.join('/'));
   }
-  function contributing(item, path) {
+  function pathObligations(item, path) {
     const rec = FULL[item.level + 's']?.[item.target];
     const fp = fullPath(path);
-    return (rec?.obligations || []).filter(o => o.path_id === fp?.path_id && !o.unrestricted && o.role !== 'isolated');
+    return (rec?.obligations || []).filter(o => o.path_id === fp?.path_id && o.role !== 'isolated');
+  }
+  function contributing(item, path) {
+    return pathObligations(item, path).filter(o => !o.unrestricted);
   }
   // Mirror Stage 3.5 _is_domain_trivial on the exported obligation metadata.
   function isDomainTrivial(o) {
@@ -919,7 +925,8 @@ window.addEventListener('DOMContentLoaded', () => {
     return contributing(item, focusPath).every(isDomainTrivial);
   }
   function hasVisibleSubspec(item) {
-    if (focusPath !== baseline) return contributing(item, focusPath).length > 0;
+    // An unrestricted obligation still has a tooltip, even when it adds no constraint.
+    if (focusPath !== baseline) return pathObligations(item, focusPath).length > 0;
     const rec = FULL[item.level + 's']?.[item.target];
     return typeof rec?.ag_constraint === 'string' && rec.ag_constraint.trim() !== '';
   }
