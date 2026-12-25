@@ -4,7 +4,8 @@ const questions=D.visibleCases.flatMap(id=>id==='q3'?['q3_f1',id]:[id]);
 let q3F1Selection=null;
 const isQ2=()=>currentCase==='q2';
 const q2PropagationTitle='Route Propagation';
-let currentCase=D.visibleCases[0],device='c',selection=null;
+const requestedCase=window.location.hash.slice(1);
+let currentCase=questions.includes(requestedCase)?requestedCase:D.visibleCases[0],device='c',selection=null;
 const $=id=>document.getElementById(id);
 try{$('showOriginalEditor').checked=localStorage.getItem('speclens:show-original-editor')!=='false';}catch{}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -110,7 +111,7 @@ function renderQuestionNav(){
   const name=id==='q3_f1'?'Q3_F1':id==='q3'?'Q3_F1F2':'Question '+item.number;
   const button=`<button data-case="${id}" class="${id===currentCase?'active':''}" aria-pressed="${id===currentCase}">${esc(name)} <b>${esc(item.title)}</b></button>`;
   if(id!=='q2')return button;
-  return button+'<button type="button" data-href="q2_guard.html">Q2_Guard_V2 <b>单SMT OR · 可扩展版</b></button>';
+  return button+'<button type="button" data-href="q2_guard.html">Q2_Guard_V2 <b>单SMT OR · 可扩展版</b></button><button type="button" data-href="switch.html">switch <b>Path Switching</b></button><button type="button" data-href="switch2.html">switch 2 <b>Multi-device switching</b></button>';
  }).join('');
 }
 

@@ -619,7 +619,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const label = id === 'q3' ? 'Q3_F1F2' : id === 'q3_f1' ? 'Q3_F1' : 'Question ' + q.number;
       const btn = `<button type="button" data-href="index.html">${esc(label)} <b>${esc(q.title)}</b></button>`;
       if (id !== 'q2') return btn;
-      return btn + `<button type="button" class="active" aria-pressed="true">Q2_Guard_V2 <b>Route protection</b></button>`;
+      return btn + `<button type="button" class="active" aria-pressed="true">Q2_Guard_V2 <b>Route protection</b></button><button type="button" data-href="switch.html">switch <b>Path Switching</b></button><button type="button" data-href="switch2.html">switch 2 <b>Multi-device switching</b></button>`;
     }).join('');
   }
 
