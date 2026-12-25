@@ -74,7 +74,10 @@
     .guard-mini-route.empty { visibility:hidden; }
     #topologyBox .guard-block-link { stroke: #c93838; stroke-width: 2.7; stroke-dasharray: 5 3; }
     #topologyBox .guard-block-link { stroke-width: 7; stroke-dasharray: 16 11; }
+    .guard-controls { --original-path:#a2e5c7; }
     #topologyBox .q2-forward-overlay { stroke-width: 8; }
+    #topologyBox .q2-forward-overlay.original-path, #guard-original path { stroke:var(--original-path); }
+    .defense.original { --line:var(--original-path); --ink:#346751; --wash:#f6fbf8; }
     #topologyBox .q2-fault-link > path.link:not(.q2-forward-overlay):not(.guard-block-link) { stroke-width: 5; }
     #topologyBox .q2-fault-link.down > .link { stroke-dasharray: 14 10; }
     #topologyBox .q2-fault-link.down .q2-down-cross { stroke-width: 8; }
@@ -345,6 +348,13 @@
       .sidebar-collapsed .panel-heading { padding:12px; gap:6px; }
       .sidebar-collapsed #devices, .sidebar-collapsed .legend { padding-inline:12px; }
     }
+    #togglePaths { margin-left:auto; padding:4px; border:0; background:transparent; color:#526482; font-family:inherit; font-size:12px; cursor:pointer; }
+    #togglePaths:hover { color:#394bab; }
+    #togglePaths::after { content:"▾"; margin-left:5px; }
+    #togglePaths[aria-expanded=true]::after { content:"▴"; }
+    #propagation.pairs-only { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #propagation.pairs-only button { grid-column:auto; }
+    #propagation.pairs-only button:not([data-pair]) { display:none; }
   </style>
 </head>
 <body class="prefix-question q2-question q2-path-first">
@@ -379,15 +389,17 @@
       <div class="guard-overview">
         <div class="guard-question">
           <h2>Network Specification</h2>
-          <p class="guard-specification">Does router <strong>D</strong> always select a route to <strong>P</strong> = <strong>5.5.5.5/32</strong> from <strong>X</strong> under up to two link failures?</p>
+          <p class="guard-specification">Router <strong>D</strong> always chooses a route to <strong>P</strong>=<strong>5.5.5.5/32</strong> originated by <strong>X</strong> with no link failures.</p>
           <p>Both X (primary) and S (backup) advertise <strong>P</strong>. Each link represents an eBGP session.</p>
           <div class="guard-baseline" id="baselineInstructions">
-            <div class="tags"><span>Preferred origin: X</span><span>Backup origin: S</span><span>Target router: D</span><span>Final &amp; propagation: k ≤ 2</span><span>Path switch: k = 0</span></div>
+            <div class="tags"><span>Preferred origin: X</span><span>Backup origin: S</span><span>Target router: D</span><span>No link failures (k = 0)</span></div>
           </div>
         </div>
         <div class="guard-controls guard-map">
-          <div class="guard-overview-bar"><h2 class="guard-overview-heading">Network Topology</h2></div>
-          <div id="propagation" role="group" aria-label="Route propagation"></div>
+          <div class="guard-overview-bar"><h2 class="guard-overview-heading">Network Topology</h2>
+            <button id="togglePaths" type="button" aria-expanded="false" aria-controls="propagation">More paths</button>
+          </div>
+          <div id="propagation" class="pairs-only" role="group" aria-label="Route propagation"></div>
           <label class="guard-rib-toggle" id="ribControl"><input type="checkbox" id="showRib"> Show RIB</label>
           <div class="guard-topology-row"><div class="guard-network"><div class="guard-route-strip" id="routesBelow" hidden></div><div class="guard-diagram"><div class="topology" id="topologyBox"></div></div></div><div id="defenses" aria-live="polite" hidden></div></div>
         </div>
@@ -459,18 +471,20 @@ window.addEventListener('DOMContentLoaded', () => {
     d_b_x: [['x-a ∨ a-d', 'Down'], ['x-b ∧ b-d', 'Up']],
   };
   const baseline = { id: 'no-failures', route: 'No failure' };
+  const originalPath = propagations[0]; // P1 in the exported priority order.
   const switches = GUARD.paths.filter(path => path.pair).map(path => ({
     ...path, hops: [...path.path].reverse(), route: path.label
   }));
   const views = [baseline, ...propagations, ...switches];
   const contract = (item, path = focusPath) =>
     (path === baseline ? GUARD.final : path).devices[item.owner][item.level+'s'][item.target];
-  let focusPath = baseline;
+  let lastSwitch = switches[0];
+  let focusPath = lastSwitch;
   let focusedCompetitor = null;
   let protectSelected = false;
   const selectedRole = () => protectSelected ? 'protect' : focusedCompetitor ? 'block' : '';
   $('propagation').innerHTML = `<button type="button" data-focus="no-failures" aria-controls="topologyBox defenses">Overview</button>` + [...propagations, ...switches].map(path =>
-    `<button type="button" data-focus="${esc(path.id)}" aria-controls="topologyBox defenses">${esc(path.label)}</button>`
+    `<button type="button" data-focus="${esc(path.id)}" ${path.pair ? 'data-pair' : ''} aria-controls="topologyBox defenses">${esc(path.label)}</button>`
   ).join('');
 
   // All views share the physical layout used by Question 2.
@@ -491,7 +505,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     if (states) {
       trace(focusPath.hops, 'protect');
-
+      if (focusPath.pair) trace(originalPath.hops, 'original');
     }
     const links = PATHS_DATA.links.map(({id, endpoints}) => {
       const state = !states || states.required_up.includes(id) ? 'up' : states.required_down.includes(id) ? 'down' : 'variable';
@@ -507,7 +521,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const [mx,my] = midpoint;
       const mark = state === 'down' ? `<path class="q2-down-cross" d="M${mx-14} ${my-14} l28 28 M${mx-14} ${my+14} l28 -28"/>` : '';
       const arrow = role ? `marker-mid="url(#guard-${role})"` : '';
-      const style = role === 'protect' ? 'q2-forward-overlay' : '';
+      const style = role === 'original' ? 'q2-forward-overlay original-path' : role === 'protect' ? 'q2-forward-overlay' : '';
       const index = focusedCompetitor?.hops.findIndex((n, i, a) => i && [a[i-1], n].sort().join('_') === id) ?? -1;
       let competition = '';
       if (index > 0 && state !== 'down') {
@@ -523,9 +537,9 @@ window.addEventListener('DOMContentLoaded', () => {
         <path class="link ${style}" d="${shape}" ${arrow}/>${competition}${mark}
       </g>`;
     }).join('');
-    const markers = ['protect','block'].map(role =>
+    const markers = ['protect','block','original'].map(role =>
       `<marker id="guard-${role}" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="34" markerHeight="34" orient="auto">
-        <path d="M1 1 L9 5 L1 9" fill="none" stroke="${role === 'protect' ? '#009e70' : '#c93838'}" stroke-width="2"/>
+        <path d="M1 1 L9 5 L1 9" fill="none" stroke="${role === 'block' ? '#c93838' : '#009e70'}" stroke-width="2"/>
       </marker>`
     ).join('');
     const nodes = Object.entries(overview).map(([id,[x,y]]) =>
@@ -542,12 +556,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 
   const owners = () => DEVICE_ORDER.filter(d => Object.keys(focusPath.devices[d].fields).length || Object.keys(focusPath.devices[d].lines).length);
-  const specification = document.querySelector('.guard-specification');
-  const originalSpecification = specification.innerHTML;
   function renderPropagation() {
-    specification.innerHTML = focusPath.pair
-      ? `With all links up (<strong>k = 0</strong>), change a policy on <strong>${owners().join(" or ").toUpperCase()}</strong> so the route to <strong>5.5.5.5/32</strong> switches from <strong>X → A → D</strong> to <strong>${esc(focusPath.hops.join(' → ').toUpperCase())}</strong>.`
-      : originalSpecification;
     for (const button of $('propagation').children) {
       button.setAttribute('aria-pressed', String(button.dataset.focus === focusPath.id));
     }
@@ -562,7 +571,8 @@ window.addEventListener('DOMContentLoaded', () => {
       const fields = Object.assign({}, ...owners().map(d => focusPath.devices[d].fields));
       const count = (items,unit) => Object.keys(items).length + ' ' + unit + (Object.keys(items).length===1?'':'s');
       $('defenses').innerHTML = `
-        <section class="defense" id="trigger"><h2>Trigger</h2><p>All links up · k = 0</p></section>
+        <section class="defense" id="trigger"><h2>Trigger</h2><p>No link failures · k = 0</p></section>
+        <section class="defense original"><h2>Original</h2><p>${esc(originalPath.route)}</p></section>
         <section class="defense protect"><h2>Target</h2><p>${esc(focusPath.hops.join(' → ').toUpperCase())}</p></section>
         <section class="defense switch-summary"><h2>Tier 1 · ${owners().join(', ').toUpperCase()}</h2><p>${count(lines,'line')} · ${count(fields,'field')}</p><p>verify_all_sound=True</p></section>`;
       return;
@@ -993,18 +1003,32 @@ window.addEventListener('DOMContentLoaded', () => {
 
   $('showRib').addEventListener('change', renderTopology);
 
+  function selectPath(path) {
+    focusPath = path;
+    if (path.pair) {
+      lastSwitch = path;
+      device = 'd';
+    }
+    focusedCompetitor = null;
+    protectSelected = false;
+    renderPropagation();
+    renderRoutes();
+    renderConfig();
+  }
+
+  $('togglePaths').addEventListener('click', ({ currentTarget }) => {
+    const collapsed = $('propagation').classList.toggle('pairs-only');
+    currentTarget.setAttribute('aria-expanded', String(!collapsed));
+    currentTarget.textContent = collapsed ? 'More paths' : 'Fewer paths';
+    if (collapsed && !focusPath.pair) selectPath(lastSwitch);
+  });
+
   document.addEventListener('click', e => {
     const hrefBtn = e.target.closest('[data-href]');
     if (hrefBtn) { location.href = hrefBtn.dataset.href; return; }
     const focus = e.target.closest('[data-focus]');
     if (focus) {
-      focusPath = views.find(p => p.id === focus.dataset.focus);
-      if (focusPath.pair) device = 'd';
-      focusedCompetitor = null;
-      protectSelected = false;
-      renderPropagation();
-      renderRoutes();
-      renderConfig();
+      selectPath(views.find(p => p.id === focus.dataset.focus));
       return;
     }
     const competitor = e.target.closest('[data-competitor]');
