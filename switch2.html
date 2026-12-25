@@ -415,39 +415,7 @@
 
     <section class="guard-task" aria-label="Question">
       <h2>Questions</h2>
-      <p>Network operators need to modify device configurations to satisfy additional network specifications.</p>
-      <p><strong>Select all changes that preserve the previously verified fault-tolerant reachability specification.</strong></p>
-      <p class="task-note">Consider each change independently.</p>
-      <div class="guard-columns" id="changeQuestions">
-        <div class="question-modes" id="questionModes" role="group" aria-label="Choose a question">
-          <button type="button" aria-pressed="true" aria-controls="question1">Q1</button>
-          <button type="button" aria-pressed="false" aria-controls="question2">Q2</button>
-          <button type="button" aria-pressed="false" aria-controls="question3">Q3</button>
-        </div>
-        <section id="failurePanel" aria-label="Failure scenarios">
-          <h3>F · Failure scenarios</h3>
-          <div class="question-modes expanded-questions" id="scenarioSwitch" role="group" aria-label="Choose a failure scenario">
-            <button type="button" aria-pressed="true" aria-controls="question1">Q1</button>
-            <button type="button" aria-pressed="false" aria-controls="question2">Q2</button>
-          </div>
-          <div id="question1">
-            <p class="question-context">Suppose the primary link between D and X goes down while all other links remain operational.</p>
-            <div class="option-list" id="failureDX" role="group" aria-label="Q1 · D–X failure"></div>
-          </div>
-          <div id="question2" hidden>
-            <p class="question-context">Suppose the primary link between D and X and the link between A and X go down at the same time. All other links remain operational.</p>
-            <div class="option-list" id="failureDXAX" role="group" aria-label="Q2 · D–X and A–X failures"></div>
-          </div>
-        </section>
-        <section id="globalPanel" aria-label="Global changes">
-          <h3>Global changes</h3>
-          <div class="question-modes expanded-questions"><span class="question-label">Q3</span></div>
-          <div id="question3">
-            <p class="question-context">Suppose the network must meet the specification when all links are operational and whenever any one or two links go down.</p>
-            <div class="option-list" id="globalOptions" role="group" aria-label="Q3 · Global changes"></div>
-          </div>
-        </section>
-      </div>
+      <div id="changeQuestions"></div>
     </section>
   </main>
 </div>
@@ -713,164 +681,7 @@ window.addEventListener('DOMContentLoaded', () => {
     return html + esc(row.annotated.slice(pos));
   }
 
-  // Both A and B already prepend three times in this configuration.
-  const exercise = structuredClone(Q2_CASE.exercise);
-  for (const option of [...exercise.options, ...exercise.failureOptions]) {
-    const removed = option.diff.find(row => row.type === 'removed');
-    if (removed.annotated.includes('RouteFilterList_TARGET')) {
-      removed.annotated = FULL_CONFIGS[option.device].find(r => r.text.startsWith('ip prefix-list TARGET ')).annotated;
-    }
-    if (!removed.annotated.includes('__prepend_aspath_cost')) continue;
-    const original = removed.annotated;
-    removed.annotated = FULL_CONFIGS[option.device].find(row => row.key?.includes('RoutingPolicy_FROM_S__') &&
-      row.fields.some(key => key.endsWith('__prepend_aspath_cost'))).annotated;
-    const added = option.diff.find(row => row.type === 'added');
-    if (added) {
-      const rows = FULL_CONFIGS[option.device];
-      const changed = rows.findIndex(r => r.annotated === removed.annotated);
-      option.diff = [
-        ...rows.slice(changed-3, changed).map(r => ({type:'context',annotated:r.annotated})),
-        removed, {type:'added',annotated:original}
-      ];
-      option.title = 'Prepend AS 65105 once on B instead of three times.';
-    }
-  }
-  // Keep each question’s checkboxes mounted across layout changes.
-  const optionLists = [
-    [$('globalOptions'), exercise.options],
-    [$('failureDX'), exercise.failureOptions],
-    [$('failureDXAX'), exercise.failureOptions],
-  ];
-  for (const [list, options] of optionLists) {
-    const prefix = list.id === 'globalOptions' ? '' : list.id + '-';
-    list.innerHTML = options.map(o => `
-    <div class="option-row">
-      <input type="checkbox" data-answer="${prefix}${esc(o.id)}" aria-label="${esc(o.title)}">
-      <article class="study-option"><div class="option-diff-content"></div></article>
-    </div>`).join('');
-
-  }
-  let activeQuestion = 'question1';
-  let lastFailure = activeQuestion;
-  function syncQuestions() {
-    const collapsed = $('studyLayout').classList.contains('sidebar-collapsed');
-    const showGlobal = activeQuestion === 'question3';
-    $('failurePanel').hidden = collapsed && showGlobal;
-    $('globalPanel').hidden = collapsed && !showGlobal;
-    $('question1').hidden = lastFailure !== 'question1';
-    $('question2').hidden = lastFailure !== 'question2';
-    for (const button of $('changeQuestions').querySelectorAll('.question-modes button')) {
-      const current = button.parentElement === $('scenarioSwitch') ? lastFailure : activeQuestion;
-      button.setAttribute('aria-pressed', String(button.getAttribute('aria-controls') === current));
-    }
-    if (previewRef?.closest('[hidden]')) clearDiff();
-    $('changeQuestions').closest('.guard-task').scrollTop = 0;
-  }
-  $('changeQuestions').addEventListener('click', event => {
-    const selected = event.target.closest('.question-modes button');
-    if (!selected) return;
-    closeTip();
-    activeQuestion = selected.getAttribute('aria-controls');
-    if (activeQuestion !== 'question3') lastFailure = activeQuestion;
-    syncQuestions();
-  });
-
-  function optionBlocks(option, rows) {
-    const original = option.diff.find(d => d.type === 'removed').annotated;
-    const changed = rows.find(row => row.annotated === original);
-    const blocks = [{start:changed.number - option.diff.findIndex(d => d.type === 'removed'),
-      end:changed.number, diff:option.diff}];
-    const prefixList = changed.text.match(/^ip prefix-list (\S+)/)?.[1];
-    if (!prefixList) return blocks;
-
-    // Include each route-map clause that uses the changed prefix list.
-    rows.forEach((row, i) => {
-      if (!row.text.startsWith('route-map ')) return;
-      let j = i + 1;
-      while (j < rows.length && /^\s+\S/.test(rows[j].text)) j++;
-      const clause = rows.slice(i, j);
-      if (!clause.some(r => r.text.trim() === 'match ip address prefix-list ' + prefixList)) return;
-      blocks.push({start:row.number, end:clause.at(-1).number, referenceOnly:true,
-        diff:clause.map(r => ({type:'context', annotated:r.annotated}))});
-    });
-    return blocks;
-  }
-
-  const diffBlocks = new WeakMap();
-  const plainConfig = annotated => annotated.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
-
-  function renderOptionDiffs() {
-    const configs = activeConfigs();
-    for (const [list, options] of optionLists) {
-      renderListDiffs(list, options, configs);
-    }
-  }
-
-  function renderListDiffs(list, options, configs) {
-    options.forEach((o, index) => {
-      const content = list.children[index].querySelector('.option-diff-content');
-      const blocks = optionBlocks(o, configs[o.device]);
-      content.innerHTML = blocks.map(({start, end, diff, referenceOnly}) => {
-        const header = `<button type="button" class="config-reference" aria-pressed="false" data-reference="${o.device}" data-line="${start}" data-end="${end}">@@ ${o.device.toUpperCase()} Configuration ${start},${end} @@</button>`;
-        return header + diff.map(d => {
-          const text = plainConfig(d.annotated);
-          const sign = d.type === 'removed' ? '−' : d.type === 'added' ? '+' : ' ';
-          const code = referenceOnly || d.type === 'added' ? esc(text) : annotatedLine({text, annotated:d.annotated});
-          return `<div class="diff-${d.type}"><span class="diff-sign">${sign}</span><code>${code}</code></div>`;
-        }).join('');
-      }).join('');
-      content.querySelectorAll('.config-reference').forEach((ref, i) => diffBlocks.set(ref, blocks[i]));
-    });
-  }
-
-  let previewRef = null;
-
-  function clearDiff() {
-    if (!previewRef) return;
-    previewRef.setAttribute('aria-pressed', 'false');
-    previewRef = null;
-    const panel = $('configuration');
-    panel.querySelector('.preview-added')?.remove();
-    panel.querySelectorAll('.preview-removed, .preview-context').forEach(row =>
-      row.classList.remove('preview-removed', 'preview-context'));
-  }
-
-  function showDiff(ref) {
-    previewRef = ref;
-    ref.setAttribute('aria-pressed', 'true');
-    const {start, end, diff, referenceOnly} = diffBlocks.get(ref);
-    const panel = $('configuration');
-    const rowAt = n => panel.querySelector(`[data-config-line="${n}"]`);
-    const target = rowAt(referenceOnly ? start : end);
-    if (referenceOnly) {
-      for (let n = start; n <= end; n++) rowAt(n).classList.add('preview-context');
-    } else {
-      target.classList.add('preview-removed');
-      const replacement = diff.find(d => d.type === 'added');
-      if (replacement) {
-        const added = document.createElement('div');
-        added.className = 'row preview-added';
-        added.innerHTML = '<span class="num">+</span><code></code>';
-        added.querySelector('code').textContent = plainConfig(replacement.annotated);
-        target.after(added);
-      }
-    }
-    panel.scrollTop += target.getBoundingClientRect().top - panel.getBoundingClientRect().top - (panel.clientHeight - target.offsetHeight) / 2;
-  }
-
-  $('changeQuestions').addEventListener('click', e => {
-    const ref = e.target.closest('[data-reference]');
-    if (!ref) return;
-    closeTip();
-    const same = ref === previewRef;
-    clearDiff();
-    if (same) return;
-    switchDevice(ref.dataset.reference, ref);
-  });
-
-  function renderConfig(ref = null) {
-    clearDiff();
-    if (!ref) renderOptionDiffs();
+  function renderConfig() {
     closeTip();
     const rows = activeConfigs()[device] || [];
     const role = selectedRole();
@@ -886,8 +697,7 @@ window.addEventListener('DOMContentLoaded', () => {
       return `<div data-config-line="${row.number}" class="row${role && rowMatchesSelection(row) ? ' route-hit' : ''}${isComment ? ' cfg-comment' : ''}"><span class="num">${row.number}</span><code>${annotatedLine(row)}</code></div>`;
     }).join('');
     $('configuration').scrollTop = 0;
-    if (ref) showDiff(ref);
-    else if (role) $('configuration').querySelector('.row.route-hit')?.scrollIntoView({ block: 'nearest' });
+    if (role) $('configuration').querySelector('.row.route-hit')?.scrollIntoView({ block: 'nearest' });
     if (focusPath.pair) {
       $('tipHint').textContent = owners().includes(device)
         ? focusPath.label + ' · ' + ['line','field'].map(level => {
@@ -1174,11 +984,11 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!selectedKey) closeTip();
   }
 
-  function switchDevice(dev, ref = null) {
+  function switchDevice(dev) {
     device = dev;
     renderTopology();
     renderRoutes();
-    renderConfig(ref);
+    renderConfig();
   }
 
   $('showRib').addEventListener('change', renderTopology);
@@ -1226,19 +1036,19 @@ window.addEventListener('DOMContentLoaded', () => {
       if (e.detail === 0) tip.querySelector('summary')?.focus({ preventScroll: true });
       return;
     }
-    if (e.target.closest('.config-panel') && !e.target.closest('button, input, label, a, summary')) clearDiff();
-    if (selectedKey && e.target.closest('.config-panel, .guard-columns .option-list') && !e.target.closest('button, input, label, a, summary')) closeTip();
+    if (selectedKey && e.target.closest('.config-panel') && !e.target.closest('button, input, label, a, summary')) closeTip();
   });
 
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { closeTip(); clearDiff(); return; }
+    if (e.key === 'Escape') { closeTip(); return; }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.node, .q2-fault-node')) {
       e.preventDefault();
       e.target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     }
   });
 
-  for (const panel of [$('configuration'), $('changeQuestions')]) {
+  {
+    const panel = $('configuration');
     panel.addEventListener('mouseover', e => {
       const btn = e.target.closest('.config-field');
       if (btn && !btn.contains(e.relatedTarget)) showTip(btn);
@@ -1255,7 +1065,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!anchor || (e.target !== window && tip.contains(e.target))) return;
     if (!selectedKey && !anchor.matches(':hover, :focus-visible')) { closeTip(); return; }
     const field = anchor.getBoundingClientRect();
-    const panel = anchor.closest('#configuration, .guard-columns .option-list').getBoundingClientRect();
+    const panel = anchor.closest('#configuration').getBoundingClientRect();
     if (field.bottom <= Math.max(0, panel.top) || field.top >= Math.min(innerHeight, panel.bottom)) {
       closeTip();
       return;
@@ -1273,7 +1083,6 @@ window.addEventListener('DOMContentLoaded', () => {
   $('toggleQuestions').addEventListener('click', () => {
     closeTip();
     const collapsed = $('studyLayout').classList.toggle('sidebar-collapsed');
-    syncQuestions();
     const toggle = $('toggleQuestions');
     if (collapsed) document.querySelector('header').prepend(toggle);
     else document.querySelector('.sidebar-heading').append(toggle);
@@ -1284,17 +1093,11 @@ window.addEventListener('DOMContentLoaded', () => {
     $('toggleQuestions').setAttribute('aria-label', $('toggleQuestions').title);
   });
 
-  function refreshConfigView() {
-    const list = previewRef?.closest('.option-list');
-    const index = list && [...list.querySelectorAll('.config-reference')].indexOf(previewRef);
-    if (list) renderOptionDiffs();
-    renderConfig(list?.querySelectorAll('.config-reference')[index]);
-  }
   $('fullConfig').addEventListener('change', () => {
     renderPropagation();
-    refreshConfigView();
+    renderConfig();
   });
-  $('showSubspecs').addEventListener('change', refreshConfigView);
+  $('showSubspecs').addEventListener('change', renderConfig);
 
   renderSidebar();
   renderPropagation();
