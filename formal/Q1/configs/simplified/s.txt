@@ -1,0 +1,21 @@
+!!! Summary of BGP policies on S (AS 65105, Router-ID 192.0.2.1) !!!
+! Originate 5.5.5.5/32: network 5.5.5.5/32 (Origin: IGP)
+! Import policies: BLOCK_REIMPORT (S <- B, A)
+! Export policies: TAG_TO_B (S -> B)
+!
+!!! Prefix-list definitions on S !!!
+ip prefix-list TARGET seq 5 permit 5.5.5.5/32
+!
+!!! BGP import policy on S from B, A (S <- B, A) !!!
+route-map BLOCK_REIMPORT deny 10
+ match ip address prefix-list TARGET
+!
+route-map BLOCK_REIMPORT permit 20
+!
+!!! BGP export policy on S to B (S -> B) !!!
+route-map TAG_TO_B permit 10
+ match ip address prefix-list TARGET
+ set community 65103:10 additive
+!
+route-map TAG_TO_B permit 20
+!

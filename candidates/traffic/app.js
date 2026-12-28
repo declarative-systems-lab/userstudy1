@@ -1,11 +1,12 @@
 const D=window.STUDY_DATA;
 D.cases.q3_f1={...D.cases.q4,id:'q3_f1',number:'3_F1',title:'F1 Reachability & Link Load',scenario:{...D.cases.q4.scenario,maxFailures:1}};
-const questions=D.visibleCases.flatMap(id=>id==='q3'?['q3_f1',id]:[id]);
+const questions=D.visibleCases.filter(id=>id!=='q1'&&id!=='q2'&&id!=='q2_trafficflow').flatMap(id=>id==='q3'?['q3_f1',id]:[id]);
 let q3F1Selection=null;
 const isQ2=()=>currentCase==='q2';
 const q2PropagationTitle='Route Propagation';
 const requestedCase=window.location.hash.slice(1);
-let currentCase=questions.includes(requestedCase)?requestedCase:D.visibleCases[0],device='c',selection=null;
+if(!questions.includes(requestedCase))location.replace('../../q2_guard.html?q=1');
+let currentCase=questions.includes(requestedCase)?requestedCase:questions[0],device='c',selection=null;
 const $=id=>document.getElementById(id);
 try{$('showOriginalEditor').checked=localStorage.getItem('speclens:show-original-editor')!=='false';}catch{}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -106,12 +107,11 @@ function annotatedLine(row,contextDevice=device){
  return html+esc(row.annotated.slice(pos));
 }
 function renderQuestionNav(){
- $('questionNav').innerHTML=questions.map(id=>{
+ $('questionNav').innerHTML='<button type="button" data-href="q2_guard.html?view=guard">Q2_Guard_V2 <b>单SMT OR · 可扩展版</b></button><button type="button" data-href="switch.html">switch <b>Path Switching</b></button><button type="button" data-href="switch2.html">switch 2 <b>Multi-device switching</b></button>'+questions.map(id=>{
   const item=D.cases[id];
   const name=id==='q3_f1'?'Q3_F1':id==='q3'?'Q3_F1F2':'Question '+item.number;
   const button=`<button data-case="${id}" class="${id===currentCase?'active':''}" aria-pressed="${id===currentCase}">${esc(name)} <b>${esc(item.title)}</b></button>`;
-  if(id!=='q2')return button;
-  return button+'<button type="button" data-href="q2_guard.html">Q2_Guard_V2 <b>单SMT OR · 可扩展版</b></button><button type="button" data-href="switch.html">switch <b>Path Switching</b></button><button type="button" data-href="switch2.html">switch 2 <b>Multi-device switching</b></button>';
+  return button;
  }).join('');
 }
 
@@ -334,7 +334,7 @@ document.addEventListener('click',e=>{
  const q3choice=e.target.closest('[data-q3-f1-choice]');
  if(q3choice){q3F1Selection=q3choice.dataset.q3F1Choice;render();return;}
  const pause=e.target.closest('[data-flow-pause]');if(pause){flowPaused=!flowPaused;render();return;}
- const hrefBtn=e.target.closest('[data-href]');if(hrefBtn){window.location.href=hrefBtn.dataset.href;return;}
+ const hrefBtn=e.target.closest('[data-href]');if(hrefBtn){window.location.href='../../'+hrefBtn.dataset.href;return;}
  const c=e.target.closest('[data-case]');if(c){comparisonRouter=null;priorityChoices.clear();currentCase=c.dataset.case;selection=null;q2PathIndex=isQ2()?null:0;if(!q2()&&$('showKeySubspecs').checked){$('showKeySubspecs').checked=false;$('showSubspecs').checked=true;}render();return;}
  const d=e.target.closest('[data-device]');if(d){device=d.dataset.device;selection=null;render();return;}
  const ref=e.target.closest('[data-reference]');if(ref){pinnedTooltip=null;hideTooltip(true);$('tooltip').classList.remove('pinned');device=ref.dataset.reference;const row=D.cases[currentCase].configs[device].find(r=>r.number===Number(ref.dataset.referenceLine));selection=row?.key?{key:row.key,kind:'line'}:null;render();if(row)revealConfigLine(row.number);return;}
@@ -408,16 +408,7 @@ $('returnOverview').addEventListener('change',()=>{
 });
 window.addEventListener('resize',()=>{if(!readingDesktop())leaveReadingMode();});
 
-function renderQ2Traffic(){
- $('title').textContent='F1 reachability and link load';
- $('spec').textContent='F1 must reach X and the combined link load of F1 and F2 must remain at or below 95 Gbps under up to two physical link failures. The full traffic property is not yet verified.';
- document.querySelector('.tags').innerHTML='<span>F1: D → X · 20 Gbps</span><span>F2: S → X · 80 Gbps</span><span>SR split: 80:20</span><span>Fault k ≤ 2</span>';
- const nodes={x:[110,170],s:[110,420],a:[390,170],b:[390,420],d:[690,170]};
- const paths=['M110 170 Q400 -80 690 170','M110 170 L390 170','M110 170 L390 420','M110 420 L390 170','M110 420 L390 420','M390 170 L690 170','M390 420 L690 170'];
- document.querySelector('.topology').innerHTML=`<div class="flow-heading"><span>No failure</span><button type="button" data-flow-pause aria-pressed="${flowPaused}">${flowPaused?'Play flow':'Pause flow'}</button></div><svg viewBox="0 0 800 510" role="img" aria-label="No failure: F1 carries 20 Gbps from D to X. F2 carries 64 Gbps via A and 16 Gbps via B from S to X."><g class="physical-links">${paths.map(d=>`<path d="${d}"/>`).join('')}</g><g class="flow-traces ${flowPaused?'paused':''}"><path class="flow-f1" d="M690 170 Q400 -80 110 170"/><path class="flow-f2 upper" d="M110 420 L390 170 L110 170"/><path class="flow-f2 lower" d="M110 420 L390 420 L110 170"/></g><g class="load-labels"><text x="400" y="34" text-anchor="middle">20 / 95</text><text x="245" y="148" text-anchor="middle">64 / 95</text><text x="270" y="335" text-anchor="middle">16 / 95</text><text x="225" y="280" text-anchor="middle">64 / 95</text><text x="250" y="460" text-anchor="middle">16 / 95</text><text x="540" y="148" text-anchor="middle">0 / 95</text><text x="570" y="335" text-anchor="middle">0 / 95</text></g><g>${Object.entries(nodes).map(([dev,[x,y]])=>`<g class="node ${dev===device?'selected':''}" data-device="${dev}" tabindex="0" role="button" aria-label="View device ${dev.toUpperCase()}"><circle cx="${x}" cy="${y}" r="35"/><text x="${x}" y="${y}">${dev.toUpperCase()}</text></g>`).join('')}</g><g class="sr-labels"><text x="155" y="365">24001</text><text x="225" y="405">24003</text><text x="245" y="205">24002</text><text x="190" y="310">24004</text><text x="110" y="225" text-anchor="middle">X · 5.5.5.5</text></g></svg><div class="flow-legend"><span class="f1-key">F1 · D → X · 20 Gbps</span><span class="f2-key">F2 · S → X · 80 Gbps</span></div><p class="flow-caption">No-failure link load / 95 Gbps. Full SR traffic verification is pending; a reference path model identifies capacity violations under some two-link failures.</p>`;
-}
 function renderTraffic(){
- if(currentCase==='q2_trafficflow'){renderQ2Traffic();return;}
  const scenario=D.cases[currentCase].scenario;
  const f1Only=scenario.reachabilityFlows?.length===1&&scenario.reachabilityFlows[0]==='F1';
  $('title').textContent=`${f1Only?'F1':'F1 and F2'} can reach D and LoadF(all_e) ≤ 95`;

@@ -1,0 +1,3 @@
+!!! Summary of BGP policies on D (AS 65100, Router-ID 192.0.2.6) !!!
+! Import policies: None (permit all by default)
+! Export policies: None (permit all by default)

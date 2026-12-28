@@ -1,0 +1,13 @@
+!!! Summary of BGP policies on A (AS 65102, Router-ID 192.0.2.3) !!!
+! Import policies: FROM_X (A <- X), FROM_S (A <- S)
+! Export policies: (none)
+!
+!!! BGP import policy on A from X (A <- X) !!!
+route-map FROM_X permit 10
+ set local-preference 200
+!
+!!! BGP import policy on A from S (A <- S) !!!
+route-map FROM_S permit 10
+ set local-preference 150
+ set as-path prepend 65105
+!

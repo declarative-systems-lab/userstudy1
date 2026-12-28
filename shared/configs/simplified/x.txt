@@ -1,0 +1,18 @@
+!!! Summary of BGP policies on X (AS 65104, Router-ID 192.0.2.5) !!!
+! Originate 5.5.5.5/32: redistribute connected route-map ORIGINATE (Origin: Incomplete)
+! Import policies: BLOCK_REIMPORT (X <- D, A, B)
+! Export policies: (none)
+!
+!!! Prefix-list definitions on X !!!
+ip prefix-list TARGET seq 5 permit 5.5.5.5/32
+!
+!!! BGP route origination policy on X !!!
+route-map ORIGINATE permit 10
+ match ip address prefix-list TARGET
+!
+!!! BGP import policy on X from D, A, B (X <- D, A, B) !!!
+route-map BLOCK_REIMPORT deny 10
+ match ip address prefix-list TARGET
+!
+route-map BLOCK_REIMPORT permit 20
+!

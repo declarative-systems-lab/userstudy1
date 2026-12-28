@@ -1,0 +1,14 @@
+!!! Summary of BGP policies on B (AS 65103, Router-ID 192.0.2.4) !!!
+! Import policies: FROM_S (B <- S)
+! Export policies: (none)
+!
+!!! Community-list definitions on B !!!
+ip community-list standard PREPEND_S permit 65103:10
+!
+!!! BGP import policy on B from S (B <- S) !!!
+route-map FROM_S permit 10
+ match community PREPEND_S
+ set as-path prepend 65105
+!
+route-map FROM_S permit 20
+!

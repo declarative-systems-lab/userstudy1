@@ -14,4 +14,4 @@ Open http://localhost:8000/.
 
 ## Update
 
-Copy the latest `index.html`, `style.css`, `app.js`, `data.js`, `q2_path_data.js`, `q4_path_data.js`, and `q4_annotations.js` from the study source into this repository, then commit and push to main. GitHub Pages redeploys automatically. The deployed data scripts are pre-generated; historical exports and local backups are excluded.
+Keep the four root HTML entry points and the runtime files in `formal/`, `candidates/`, and `shared/` together. Preserve the directory structure. Edit the three study questions in `userstudy_1/formal/Q1/question.js`, `formal/Q2/question.js`, and `formal/Q3/question.js` in the source project. The browser uses generated JavaScript data. Source JSON, scripts, backups and raw exports stay in the source project.

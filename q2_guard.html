@@ -4,13 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Q2 · Assume-Guarantee Global Subspecs · SpecLens</title>
-  <link rel="stylesheet" href="style.css">
-  <script defer src="data.js"></script>
-  <script defer src="q2_path_data.js"></script>
-  <script defer src="q2_english_ui.js"></script>
-  <script defer src="q2_guard_data.js"></script>
-  <script defer src="q2_guard_display.js"></script>
-  <script defer src="q2_guard_full.js"></script>
+  <script>
+    const entry = new URLSearchParams(location.search);
+    const validQuestion = ['1','2','3'].includes(entry.get('q'));
+    const preview = entry.get('view') === 'guard';
+    if (preview ? performance.getEntriesByType('navigation')[0]?.type === 'reload' : !validQuestion) {
+      location.replace('q2_guard.html?q=' + (validQuestion ? entry.get('q') : '1'));
+    }
+  </script>
+  <link rel="stylesheet" href="shared/style.css">
+  <script defer src="formal/Q1/question.js"></script>
+  <script defer src="formal/Q2/question.js"></script>
+  <script defer src="formal/Q3/question.js"></script>
+  <script defer src="candidates/guard/task.js"></script>
+  <script defer src="shared/study_navigation.js"></script>
+  <script defer src="shared/data.js"></script>
+  <script defer src="shared/q2_path_data.js"></script>
+  <script defer src="shared/q2_english_ui.js"></script>
+  <script defer src="shared/q2_guard_data.js"></script>
+  <script defer src="shared/q2_guard_display.js"></script>
+  <script defer src="shared/q2_guard_full.js"></script>
   <style>
     .header-links { margin-left: auto; flex-wrap: wrap; display: inline-flex; align-items: center; gap: 10px; font-size: 13px; }
     .header-links a, #fileTools button {
@@ -76,8 +89,7 @@
     .guard-mini-route[data-router="x"] thead,.guard-mini-route[data-router="s"] thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
     .guard-mini-route tr.active { background:#e8f5ed; }
     .guard-mini-route.empty { visibility:hidden; }
-    #topologyBox .guard-block-link { stroke: #c93838; stroke-width: 2.7; stroke-dasharray: 5 3; }
-    #topologyBox .guard-block-link { stroke-width: 7; stroke-dasharray: 16 11; }
+    #topologyBox .guard-block-link { stroke: #c93838; stroke-width: 7; stroke-dasharray: none; }
     #topologyBox .q2-forward-overlay { stroke-width: 8; }
     #topologyBox .q2-fault-link > path.link:not(.q2-forward-overlay):not(.guard-block-link) { stroke-width: 5; }
     #topologyBox .q2-fault-link.down > .link { stroke-dasharray: 14 10; }
@@ -130,7 +142,7 @@
     #configuration { padding-top: 8px; }
     .config-field.active { outline: 2px solid #4f5fbb; }
     #legend[hidden] { display: none; }
-    #tooltip { box-sizing:border-box; max-width:calc(100vw - 24px); width:min(520px, calc(100vw - 24px)); font-size:13px; line-height:1.5; }
+    #tooltip { box-sizing:border-box; max-width:calc(100vw - 24px); width:min(320px, calc(100vw - 24px)); font-size:13px; line-height:1.5; }
     #tooltip .q2-english-actions { flex-wrap: wrap; }
     #tooltip .manual-text { overflow-wrap: anywhere; }
     #tooltip .guard-save-status + [data-manual-preview] .manual-text { white-space: pre-wrap; }
@@ -202,10 +214,10 @@
     .guard-task { min-width:0; }
     .guard-columns { margin-top:12px; }
     .guard-columns h3 { margin:0; font-size:16px; color:#192f55; }
-    .study-layout:not(.sidebar-collapsed) .guard-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
-    .study-layout:not(.sidebar-collapsed) #questionModes, .sidebar-collapsed .expanded-questions, .sidebar-collapsed .guard-columns h3 { display:none; }
+    .study-layout:not(.columns-view) .guard-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+    .study-layout:not(.columns-view) #questionModes, .columns-view .expanded-questions, .columns-view .guard-columns h3 { display:none; }
     @media(max-width:639px) {
-      .study-layout:not(.sidebar-collapsed) .guard-columns { grid-template-columns:minmax(0,1fr); }
+      .study-layout:not(.columns-view) .guard-columns { grid-template-columns:minmax(0,1fr); }
     }
     .question-modes { display:flex; gap:7px; margin:10px 0; }
     .question-modes button, .question-modes .question-label {
@@ -217,7 +229,7 @@
       background:#eef0fc; color:#505db6; border-color:#abb4e3;
     }
     .guard-task .question-context { color:#30466a; background:#f4f6fb; border-radius:6px; padding:8px 10px; }
-    .guard-task .task-note { color:#64728a; font-size:12px; }
+    .guard-task .task-note, .guard-question .network-note { color:#64728a; font-size:12px; }
     .guard-columns .option-diff-content { padding:6px 0; font-size:12px; line-height:1.5; }
     .guard-columns .config-reference { padding:0 8px 3px; }
     .guard-columns .option-diff-content > div { min-width:0; padding:1px 8px; gap:3px; }
@@ -269,13 +281,10 @@
     @container (width > 504px) {
       #defenses { justify-self:start; width:150px; margin-left:-18px; }
     }
+    @media(max-width:820px) {
+      .q2-question #studyLayout { gap:10px; padding:10px; }
+    }
     @media(max-width:960px) {
-      .q2-question #studyLayout { grid-template-columns:minmax(0,1fr); gap:10px; padding:10px; }
-      .q2-question .question-sidebar { position:static; }
-      .q2-question .sidebar-heading { min-height:auto; padding:5px 10px; }
-      .q2-question .questions:not([hidden]) { flex-direction:row; overflow-x:auto; padding:0 8px 8px; }
-      .q2-question .questions button { flex:0 0 128px; padding:7px; }
-      .q2-question .questions b { font-size:12px; }
       .q2-question .study-layout:not(.reading-mode)>main { gap:10px; }
       .guard-intro { padding:12px; }
     }
@@ -299,57 +308,185 @@
       .q2-question #studyLayout.sidebar-collapsed { padding-inline:14px; }
       header:has(> #toggleQuestions) { padding-left:14px; column-gap:14px; }
     }
-    .sidebar-collapsed #configuration .row { grid-template-columns:28px minmax(0,1fr); padding-left:2px; }
-    .sidebar-collapsed #configuration .num { width:24px; }
-    .sidebar-collapsed #configuration :is(.preview-added,.preview-removed) .num { width:26px; }
-    .sidebar-collapsed .guard-baseline .tags { gap:3px; margin-top:9px; }
-    .sidebar-collapsed .guard-baseline .tags span {
+    .columns-view #configuration .row { grid-template-columns:28px minmax(0,1fr); padding-left:2px; }
+    .columns-view #configuration .num { width:24px; }
+    .columns-view #configuration :is(.preview-added,.preview-removed) .num { width:26px; }
+    .columns-view .guard-baseline .tags { gap:3px; margin-top:9px; }
+    .columns-view .guard-baseline .tags span {
       font-size:clamp(9px,2.65cqw,11.5px); padding:4px .55cqw; white-space:nowrap;
     }
-    /* Collapsing the navigator makes space for the exercise beside the configuration. */
+
     @media (min-width:1160px) {
-      .q2-question .study-layout.sidebar-collapsed { padding-bottom:16px; }
-      .q2-question .study-layout.sidebar-collapsed:not(.reading-mode)>main {
+      .q2-question .study-layout.columns-view { padding-bottom:16px; }
+      .q2-question .study-layout.columns-view:not(.reading-mode)>main {
         --question-base:clamp(350px,28.5vw,460px);
         --question-extra:clamp(12px,calc(10vw - 104px),30px);
         grid-template-columns:max(362px, calc((100% - 24px - var(--question-base)) * 31 / 72))
           minmax(0,1fr) calc(var(--question-base) + var(--question-extra));
         gap:12px;
       }
-      .q2-question .sidebar-collapsed main > :is(.guard-intro,.workspace,.guard-task) {
+      .q2-question .columns-view main > :is(.guard-intro,.workspace,.guard-task) {
         height:calc(100dvh - 116px); min-height:0;
       }
-      .q2-question .sidebar-collapsed main>.guard-intro { margin:0; padding:14px 12px; }
-      .sidebar-collapsed .guard-task { grid-column:auto; padding:14px 12px; overflow:auto; }
+      .q2-question .columns-view main>.guard-intro { margin:0; padding:14px 12px; }
+      .columns-view .guard-task { grid-column:auto; padding:14px 12px; overflow:auto; }
 
-      .sidebar-collapsed .guard-topology-row { grid-template-columns:minmax(0,1fr); }
+      .columns-view .guard-topology-row { grid-template-columns:minmax(0,1fr); }
       /* The space below D and to the right of B fits the three path cards. */
-      .sidebar-collapsed .guard-topology-row:has(#defenses:not([hidden])) {
+      .columns-view .guard-topology-row:has(#defenses:not([hidden])) {
         --diagram-width:min(460px, 100cqw - 44px);
         grid-template-columns:minmax(0,1fr) 150px;
       }
-      .sidebar-collapsed .guard-topology-row:has(#defenses:not([hidden])) .guard-diagram {
+      .columns-view .guard-topology-row:has(#defenses:not([hidden])) .guard-diagram {
         grid-area:1/1/2/3; width:var(--diagram-width); margin:0 auto 0 0;
       }
-      .sidebar-collapsed #defenses:not([hidden]) {
+      .columns-view #defenses:not([hidden]) {
         grid-area:1/2; position:relative; right:auto; align-self:end;
         margin:calc(var(--diagram-width) * .40) 0 0;
       }
       @media (max-height:800px) {
-        .sidebar-collapsed .guard-map:has(#defenses:not([hidden])) #ribControl[hidden] { display:none; }
-        .sidebar-collapsed #defenses .defense { padding-block:5px; }
+        .columns-view .guard-map:has(#defenses:not([hidden])) #ribControl[hidden] { display:none; }
+        .columns-view #defenses .defense { padding-block:5px; }
       }
-      .sidebar-collapsed .guard-network #routesBelow:not([hidden]) { grid-area:2/1; margin:0; justify-self:center; max-width:100%; overflow:auto; }
-      .q2-question .study-layout.sidebar-collapsed .workspace>.config-panel { min-height:0; }
-      .sidebar-collapsed .panel-heading { padding:12px; gap:6px; }
-      .sidebar-collapsed #devices, .sidebar-collapsed .legend { padding-inline:12px; }
+      .columns-view .guard-network #routesBelow:not([hidden]) { grid-area:2/1; margin:0; justify-self:center; max-width:100%; overflow:auto; }
+      .q2-question .study-layout.columns-view .workspace>.config-panel { min-height:0; }
+      .columns-view .panel-heading { padding:12px; gap:6px; }
+      .columns-view #devices, .columns-view .legend { padding-inline:12px; }
+    }
+    .scenario-layout .config-tools {
+      display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+      gap:6px; padding:8px 12px; border-bottom:1px solid #edf0f5;
+    }
+    .config-tools #devices, .config-tools #legend { padding:0; border:0; gap:5px; }
+    .config-tools #devices button { min-width:34px; padding:3px 8px; min-height:28px; font-size:14px; }
+    .config-tools .legend :is(.purple,.blue) { padding:3px 6px; }
+    .config-tools .help { position:relative; }
+    .help #tipHint {
+      display:none; position:absolute; z-index:4; right:0; top:100%; width:224px;
+      padding:8px 10px; background:#263653; color:white; border-radius:6px; line-height:1.5;
+    }
+    .help:is(:hover,:focus-within) #tipHint { display:block; }
+    .scenario-layout :is(.panel-rail,.help button) {
+      display:flex; align-items:center; justify-content:center; border:1px solid #dfe5ef;
+      background:white; border-radius:6px; color:#526482; font:600 13px/1.3 system-ui;
+    }
+    .scenario-layout :is(.panel-rail,.help button):hover { color:#4854bb; background:#eef0fc; }
+    .scenario-layout .help button { width:22px; height:22px; border-radius:50%; }
+    .scenario-layout .panel-rail { width:100%; gap:10px; padding:10px 0; }
+    .panel-rail svg { width:16px; height:16px; }
+    .scenario-layout main > [hidden] { display:none; }
+    .scenario-layout .guard-task {
+      display:flex; flex-direction:column; height:max(490px, calc(100dvh - 116px));
+      overflow:hidden; padding:12px;
+    }
+    .scenario-layout .guard-task > :not(#changeQuestions) { flex:none; }
+    .scenario-layout #changeQuestions { min-height:0; overflow:auto; overscroll-behavior:contain; margin-top:4px; }
+    #studyLayout.scenario-layout main > :is(.guard-intro,.guard-task) { padding:0 12px 12px; }
+    .scenario-layout :is(.guard-question h2, #maintenanceTitle, .panel-heading) {
+      display:flex; align-items:center; min-height:48px;
+      margin:0 -12px 8px; padding:0 12px; border-bottom:1px solid #edf0f5;
+    }
+    .scenario-layout :is(.guard-question h2, #maintenanceTitle, .panel-heading h2) {
+      font-size:16px; line-height:22px; color:#192f55;
+    }
+    #studyLayout.scenario-layout .panel-heading {
+      margin:0; padding:8px 12px; gap:6px; align-content:center;
+    }
+    @media(min-width:961px) {
+      .scenario-layout :is(.guard-question h2, #maintenanceTitle) {
+        min-height:var(--heading-height,48px); padding-top:var(--heading-offset,12px); align-items:flex-start;
+      }
+      .q2-question #studyLayout.scenario-layout { padding-block:8px 12px; --panel-height:max(490px, calc(100dvh - 92px)); }
+      .q2-question #studyLayout.scenario-layout > main {
+        grid-template-columns:minmax(0,30fr) minmax(0,38fr) minmax(0,32fr) 40px; gap:8px;
+      }
+      #studyLayout.scenario-layout main:has(#taskPanel[hidden]) {
+        grid-template-columns:repeat(2,minmax(0,1fr)) 40px;
+      }
+      #studyLayout.scenario-layout main > :is(.guard-intro,.workspace,.guard-task,.panel-rail) {
+        grid-column:auto; height:var(--panel-height); min-height:0;
+      }
+      .scenario-layout .panel-rail { flex-direction:column; border-radius:10px; }
+      .panel-rail span { writing-mode:vertical-rl; letter-spacing:.6px; }
+      .scenario-layout .guard-topology-row { grid-template-columns:minmax(0,1fr); }
+      .scenario-layout .guard-network #routesBelow:not([hidden]) { grid-area:2/1; max-width:100%; overflow:auto; }
+      .scenario-layout .guard-task > p { line-height:1.45; }
+    }
+    @media(max-width:960px) {
+      #studyLayout.scenario-layout > main { grid-template-columns:minmax(0,1fr); }
+    }
+    .single-scenario .guard-overview-heading { display:none; }
+    .guard-intro.single-scenario .guard-overview-bar {
+      padding-bottom:12px;
+      margin-bottom:12px;
+      border-bottom:1px solid #edf0f5;
+    }
+    .scenario-layout .guard-task .scenario-prompt {
+      margin:0 0 6px; color:#233b61; font-size:15px; line-height:1.55;
+    }
+    #changeQuestions.single-question { display:block; }
+    header.scenario-header {
+      height:72px; padding:0 14px; flex-wrap:wrap; row-gap:0; border-bottom:0;
+    }
+    .scenario-header .header-links { display:none; }
+    .study-progress {
+      flex:0 0 calc(100% + 28px); min-width:0; margin-inline:-14px; align-self:flex-end;
+      display:grid; grid-template-columns:268px minmax(0,1fr) auto; align-items:center;
+      gap:4px 14px; padding:4px 14px; background:#eff2f9;
+    }
+    .study-progress .position { color:#526482; font-size:12px; }
+    .study-progress strong { margin-right:9px; color:#4856b8; font-weight:650; }
+    .study-progress progress {
+      min-width:0; width:100%; height:4px; border:0; border-radius:4px;
+      overflow:hidden; appearance:none; background:#dcdaf1;
+    }
+    .study-progress progress::-webkit-progress-bar { background:#dcdaf1; }
+    .study-progress progress::-webkit-progress-value { background:#606bce; border-radius:4px; }
+    .study-progress progress::-moz-progress-bar { background:#606bce; border-radius:4px; }
+    .answer-actions { display:grid; grid-template-columns:auto 102px; align-items:center; gap:8px; }
+    /* Reserve the completion message width so the track never jumps. */
+    .answer-actions::before, .answer-actions span { grid-area:1/1; text-align:right; font-size:12px; color:#ad3549; }
+    .answer-actions::before { content:attr(data-completion); visibility:hidden; white-space:nowrap; }
+    @media(max-width:960px) {
+      header.scenario-header { height:auto; padding-top:5px; row-gap:5px; }
+    }
+    .answer-actions button {
+      width:102px; flex:none; border:0; border-radius:6px; height:24px; padding:0 10px;
+      background:#535fc1; color:white; font:600 12px system-ui;
+    }
+    .answer-actions button:hover:not(:disabled) { background:#414da9; }
+    .answer-actions.completed span { color:#19705e; }
+    .answer-actions.completed button { background:#197561; }
+    .answer-actions.completed button:hover:not(:disabled) { background:#125b4c; }
+    .answer-actions button:disabled { background:#e7eaf3; color:#5e6b86; cursor:default; }
+    @media(max-width:600px) {
+      .study-progress { grid-template-columns:minmax(0,1fr) auto; }
+      .study-progress .position { grid-column:1/-1; }
+    }
+    .scenario-layout .option-row > input:disabled { cursor:default; }
+    .review-tabs {
+      display:flex; align-items:center; gap:6px; margin:4px 0;
+      color:#526482; font-size:12px;
+    }
+    .review-tabs a {
+      padding:4px 12px; border:1px solid #dce1ed; border-radius:5px;
+      color:#526482; font-weight:600; text-decoration:none;
+    }
+    .review-tabs a:hover { background:#eff2f9; }
+    .review-tabs a[aria-current] { background:#535fc1; color:white; border-color:#535fc1; }
+    .guard-columns .option-row > input.should-select {
+      appearance:none; width:13px; height:13px; border:2px solid #19845c;
+      border-radius:3px; background:white; opacity:1;
+    }
+    .guard-columns .option-row > input.should-select:checked {
+      background:#19845c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 6l3.5 3.5L11 2' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") center/11px no-repeat;
     }
   </style>
 </head>
 <body class="prefix-question q2-question q2-path-first">
 <header>
   <div class="brand">SpecLens <span>USER STUDY</span></div>
-  <span>Fault Tolerance</span>
+  <span id="studyTopic">Fault Tolerance</span>
   <div class="header-links">
     <span id="fileTools" hidden>
       <span id="fileStatus" role="status"></span>
@@ -378,8 +515,8 @@
       <div class="guard-overview">
         <div class="guard-question">
           <h2>Network Specification</h2>
-          <p class="guard-specification">Router <strong>D</strong> always chooses a route to <strong>P</strong>=<strong>5.5.5.5/32</strong> originated by <strong>X</strong> under up to 2 link failures.</p>
-          <p>Both X (primary) and S (backup) advertise <strong>P</strong>. Each link represents an eBGP session.</p>
+          <p class="guard-specification">Router <strong>D</strong> always chooses a route to <strong>P</strong> = <strong>5.5.5.5/32</strong> originated by <strong>X</strong><span id="failureScope"> under up to 2 link failures</span>.</p>
+          <p class="network-note"><em>Both X (primary) and S (backup) advertise <strong>P</strong>. Each link represents an eBGP session.</em></p>
           <div class="guard-baseline" id="baselineInstructions">
             <div class="tags"><span>Preferred origin: X</span><span>Backup origin: S</span><span>Target router: D</span><span>Failure scope: k ≤ 2</span></div>
           </div>
@@ -406,47 +543,13 @@
         <div class="legend" id="legend">
           <span class="purple">Line-level</span>
           <span class="blue">Field-level</span>
-          <span id="tipHint">Hover to preview a subspecification. Click to pin it.</span>
+          <span id="tipHint">Hover to preview a subspec. Click to pin it.</span>
         </div>
         <div id="configuration"></div>
       </section>
     </div>
 
     <section class="guard-task" aria-label="Question">
-      <h2>Questions</h2>
-      <p>Network operators need to modify device configurations to satisfy additional network specifications.</p>
-      <p><strong>Select all changes that preserve the previously verified fault-tolerant reachability specification.</strong></p>
-      <p class="task-note">Consider each change independently.</p>
-      <div class="guard-columns" id="changeQuestions">
-        <div class="question-modes" id="questionModes" role="group" aria-label="Choose a question">
-          <button type="button" aria-pressed="true" aria-controls="question1">Q1</button>
-          <button type="button" aria-pressed="false" aria-controls="question2">Q2</button>
-          <button type="button" aria-pressed="false" aria-controls="question3">Q3</button>
-        </div>
-        <section id="failurePanel" aria-label="Failure scenarios">
-          <h3>F · Failure scenarios</h3>
-          <div class="question-modes expanded-questions" id="scenarioSwitch" role="group" aria-label="Choose a failure scenario">
-            <button type="button" aria-pressed="true" aria-controls="question1">Q1</button>
-            <button type="button" aria-pressed="false" aria-controls="question2">Q2</button>
-          </div>
-          <div id="question1">
-            <p class="question-context">Suppose the primary link between D and X goes down while all other links remain operational.</p>
-            <div class="option-list" id="failureDX" role="group" aria-label="Q1 · D–X failure"></div>
-          </div>
-          <div id="question2" hidden>
-            <p class="question-context">Suppose the primary link between D and X and the link between A and X go down at the same time. All other links remain operational.</p>
-            <div class="option-list" id="failureDXAX" role="group" aria-label="Q2 · D–X and A–X failures"></div>
-          </div>
-        </section>
-        <section id="globalPanel" aria-label="Global changes">
-          <h3>Global changes</h3>
-          <div class="question-modes expanded-questions"><span class="question-label">Q3</span></div>
-          <div id="question3">
-            <p class="question-context">Suppose the network must meet the specification when all links are operational and whenever any one or two links go down.</p>
-            <div class="option-list" id="globalOptions" role="group" aria-label="Q3 · Global changes"></div>
-          </div>
-        </section>
-      </div>
     </section>
   </main>
 </div>
@@ -494,19 +597,105 @@ window.addEventListener('DOMContentLoaded', () => {
   };
   const baseline = { id: 'no-failures', route: 'No failure' };
   const views = [baseline, ...propagations];
-  let focusPath = baseline;
+  const scenarios = Object.values(window.StudyQuestions);
+  const questionId = new URLSearchParams(location.search).get('q');
+  const scenario = scenarios.find(item => item.id === questionId);
+  const formal = Boolean(scenario) && !preview;
+  let focusPath = scenario ? views.find(view => view.id === scenario.path) : baseline;
+  // Switching the diagram does not change the exercise's subspecifications.
+  let topologyPath = baseline;
   let focusedCompetitor = null;
   let protectSelected = false;
   const selectedRole = () => protectSelected ? 'protect' : focusedCompetitor ? 'block' : '';
-  $('propagation').innerHTML = `<button type="button" data-focus="no-failures" aria-controls="topologyBox defenses">Overview</button>` + propagations.map(path =>
+  if (scenario) {
+    $('studyTopic').remove();
+    const label = scenario.id === '1' ? scenario.title : 'Q' + scenario.id + ' · ' + scenario.title;
+    document.title = label + ' · SpecLens';
+    $('failureScope').remove();
+    document.querySelector('.guard-intro').classList.add('single-scenario');
+    $('baselineInstructions').remove();
+    if (scenario.failed) {
+      $('propagation').innerHTML = `
+        <button type="button" data-focus="${baseline.id}" aria-controls="topologyBox defenses">Network Topology</button>
+        <button type="button" data-focus="${scenario.path}" aria-controls="topologyBox defenses">Failure Scenario</button>`;
+    } else {
+      $('propagation').remove();
+    }
+    const task = document.querySelector('.guard-task');
+    const columns = document.createElement('div');
+    columns.id = 'changeQuestions';
+    columns.className = 'guard-columns single-question';
+    const list = document.createElement('div');
+    list.id = scenario.listId;
+    list.className = 'option-list';
+    list.setAttribute('role', 'group');
+    list.setAttribute('aria-label', 'Q' + scenario.id + ' · ' + scenario.topic);
+    columns.append(list);
+    task.setAttribute('aria-labelledby', 'maintenanceTitle');
+    task.innerHTML = `
+      <h2 id="maintenanceTitle">Maintenance Task</h2>
+      <p class="scenario-prompt">${scenario.prompt}</p>
+      <p class="task-note"><em>Select all that apply. Evaluate each change independently.</em></p>`;
+    task.append(columns);
+    if (formal) setupFormalPanels(task);
+  } else {
+    document.querySelector('.guard-task').innerHTML = window.GuardTaskMarkup;
+    $('propagation').innerHTML = `<button type="button" data-focus="no-failures" aria-controls="topologyBox defenses">Overview</button>` + propagations.map(path =>
     `<button type="button" data-focus="${esc(path.id)}" aria-controls="topologyBox defenses">${esc(path.route)}</button>`
-  ).join('');
+    ).join('');
+  }
+
+  function setupFormalPanels(task) {
+    $('fullConfig').checked = false;
+    $('fullConfig').disabled = true;
+    $('fullConfig').closest('label').style.display = 'none';
+    $('studyLayout').classList.add('scenario-layout', 'columns-view');
+    document.querySelector('.guard-intro').id = 'networkPanel';
+    task.id = 'taskPanel';
+    const rail = document.createElement('button');
+    rail.className = 'panel-rail';
+    rail.type = 'button';
+    rail.setAttribute('aria-controls', task.id);
+    rail.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>Task</span>';
+    task.after(rail);
+    function setTaskExpanded(expanded) {
+      task.hidden = !expanded;
+      rail.title = expanded ? 'Collapse Task' : 'Expand Task';
+      rail.setAttribute('aria-label', rail.title);
+      rail.setAttribute('aria-expanded', String(expanded));
+    }
+    rail.addEventListener('click', () => {
+      closeTip();
+      setTaskExpanded(task.hidden);
+    });
+    setTaskExpanded(false);
+
+    // Match the side headings when the configuration controls wrap.
+    const heading = document.querySelector('.config-panel .panel-heading');
+    const headingStyle = task.parentElement.style;
+    new ResizeObserver(() => {
+      const bounds = heading.getBoundingClientRect();
+      const offset = heading.querySelector('h2').getBoundingClientRect().top - bounds.top;
+      headingStyle.setProperty('--heading-height', bounds.height + 'px');
+      headingStyle.setProperty('--heading-offset', offset + 'px');
+    }).observe(heading);
+
+    const tools = document.createElement('div');
+    tools.className = 'config-tools';
+    $('devices').before(tools);
+    tools.append($('devices'), $('legend'));
+    const help = document.createElement('span');
+    help.className = 'help';
+    help.innerHTML = '<button type="button" aria-label="Subspecs help" aria-describedby="tipHint">i</button>';
+    help.append($('tipHint'));
+    $('legend').append(help);
+  }
 
   // All views share the physical layout used by Question 2.
   const overview = { x: [110,170], s: [110,420], a: [390,170], b: [390,420], d: [690,170] };
 
   function renderTopology() {
-    const states = focusPath === baseline ? null : reports.get(focusPath.id).fault_context.link_states;
+    const states = topologyPath === baseline ? null : reports.get(topologyPath.id).fault_context.link_states;
     const showRib = $('showRib').checked;
     $('routesBelow').hidden = !!states || !showRib;
     $('ribControl').hidden = !!states;
@@ -519,11 +708,12 @@ window.addEventListener('DOMContentLoaded', () => {
       }
     }
     if (states) {
-      trace(focusPath.hops, 'protect');
+      trace(topologyPath.hops, 'protect');
 
     }
     const links = PATHS_DATA.links.map(({id, endpoints}) => {
-      const state = !states || states.required_up.includes(id) ? 'up' : states.required_down.includes(id) ? 'down' : 'variable';
+      const state = states && scenario?.failed ? (scenario.failed.includes(id) ? 'down' : 'up')
+        : !states || states.required_up.includes(id) ? 'up' : states.required_down.includes(id) ? 'down' : 'variable';
       const edge = state === 'down' ? null : roles.get(id);
       const {from, to, role} = edge || {from: endpoints[0], to: endpoints[1], role: ''};
       const [x,y] = overview[from], [u,v] = overview[to];
@@ -533,7 +723,9 @@ window.addEventListener('DOMContentLoaded', () => {
       const shape = id === 'd_x'
         ? `M${x} ${y} Q${(x+400)/2} 45 400 45 Q${(u+400)/2} 45 ${u} ${v}`
         : `M${x} ${y} L${midpoint.join(' ')} L${u} ${v}`;
-      const [mx,my] = midpoint;
+      // Keep the B–X failure mark on the B side, away from the S–A crossing.
+      const [mx,my] = id === 'b_x' && state === 'down' && scenario?.id === '1'
+        ? point(from === 'b' ? 0.25 : 0.75) : midpoint;
       const mark = state === 'down' ? `<path class="q2-down-cross" d="M${mx-14} ${my-14} l28 28 M${mx-14} ${my+14} l28 -28"/>` : '';
       const arrow = role ? `marker-mid="url(#guard-${role})"` : '';
       const style = role === 'protect' ? 'q2-forward-overlay' : '';
@@ -563,7 +755,7 @@ window.addEventListener('DOMContentLoaded', () => {
       </g>`
     ).join('');
     const labels = Object.entries(overview).map(([id,[x,y]]) => `<text x="${x}" y="${y+78}">AS ${esc(q2AsNumber(id))}</text>`).join('');
-    $('topologyBox').innerHTML = `<svg viewBox="0 0 800 590" role="img" aria-label="${states ? 'Route propagation · ' + esc(focusPath.route) : 'No failure'}">
+    $('topologyBox').innerHTML = `<svg viewBox="0 0 800 590" role="img" aria-label="${states ? 'Route propagation · ' + esc(topologyPath.route) : 'No failure'}">
       <defs>${markers}</defs>
       ${links}${nodes}<g class="q2-as-labels" aria-hidden="true">${labels}</g>
       <g class="topology-labels"><text x="110" y="300">Primary</text><text x="110" y="555">Backup</text></g>
@@ -571,29 +763,32 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 
   function renderPropagation() {
-    for (const button of $('propagation').children) {
-      button.setAttribute('aria-pressed', String(button.dataset.focus === focusPath.id));
+    for (const button of $('propagation')?.children || []) {
+      button.setAttribute('aria-pressed', String(button.dataset.focus === topologyPath.id));
     }
     renderTopology();
-    $('defenses').hidden = focusPath === baseline;
-    if (focusPath === baseline) {
+    $('defenses').hidden = topologyPath === baseline;
+    if (topologyPath === baseline) {
       $('defenses').replaceChildren();
       return;
     }
-    const competitors = focusPath.competitors.map(c => {
+    const competitors = topologyPath.competitors.map(c => {
       const route = c.hops.join(' → ').toUpperCase();
       return `<button type="button" class="competitor-choice" data-competitor="${esc(c.id)}" aria-controls="topologyBox" aria-pressed="${focusedCompetitor?.id === c.id}">${esc(route)}</button>`;
     }).join('');
+    const conditions = scenario?.failed
+      ? [...scenario.failed.map(id => [id.replace('_', '–').toUpperCase(), 'Down']), ['All others', 'Up']]
+      : triggers[topologyPath.path.join('_')];
     $('defenses').innerHTML = `
       <section class="defense" id="trigger">
         <h2>Trigger</h2>
-        <div class="conditions">${triggers[focusPath.path.join('_')].map(([links, state]) =>
+        <div class="conditions">${conditions.map(([links, state]) =>
           `<span class="trigger-links">${links}</span><span class="state ${state.toLowerCase()}">${state}</span>`
         ).join('')}</div>
       </section>
       <section class="defense protect">
         <h2>Protect</h2>
-        <button type="button" class="competitor-choice" data-protect aria-pressed="${protectSelected}">${esc(focusPath.route)}</button>
+        <button type="button" class="competitor-choice" data-protect aria-pressed="${protectSelected}">${esc(topologyPath.route)}</button>
       </section>
       <section class="defense block">
         <h2>Block</h2>
@@ -604,7 +799,12 @@ window.addEventListener('DOMContentLoaded', () => {
   let device = Q2_CASE.defaultDevice;
   const editToggle = $('showOriginalEditor');
   const editPreference = 'speclens:show-original-editor';
-  try { editToggle.checked = localStorage.getItem(editPreference) !== 'false'; } catch {}
+  if (formal) {
+    editToggle.checked = false;
+    editToggle.disabled = true;
+  } else {
+    try { editToggle.checked = localStorage.getItem(editPreference) !== 'false'; } catch {}
+  }
   let selectedKey = null;
   let anchor = null;
   const tip = $('tooltip');
@@ -612,18 +812,6 @@ window.addEventListener('DOMContentLoaded', () => {
   function q2AsNumber(router) {
     const bgp = Q2_CASE.configs[router].find(row => /^router bgp\s+\d+\s*$/i.test(row.text));
     return bgp?.text.match(/\d+/)?.[0];
-  }
-
-  function renderSidebar() {
-    const visible = STUDY.visibleCases || ['q1', 'q2', 'q3', 'q4'];
-    const items = visible.flatMap(id => id === 'q3' ? ['q3_f1', id] : [id]);
-    $('questionNav').innerHTML = items.map(id => {
-      const q = STUDY.cases[id] || { number: '3_F1', title: 'F1 Reachability & Link Load' };
-      const label = id === 'q3' ? 'Q3_F1F2' : id === 'q3_f1' ? 'Q3_F1' : 'Question ' + q.number;
-      const btn = `<button type="button" data-href="index.html">${esc(label)} <b>${esc(q.title)}</b></button>`;
-      if (id !== 'q2') return btn;
-      return btn + `<button type="button" class="active" aria-pressed="true">Q2_Guard_V2 <b>Route protection</b></button><button type="button" data-href="switch.html">switch <b>Path Switching</b></button><button type="button" data-href="switch2.html">switch 2 <b>Multi-device switching</b></button>`;
-    }).join('');
   }
 
   function routeAsPath(a) {
@@ -666,7 +854,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }));
   }
   function renderRoutes() {
-    const groups = getRibRowsForView(focusPath);
+    const groups = getRibRowsForView(topologyPath);
     const rows = ['x','s','a','b','d'].filter(dev => groups[dev]?.length).map(dev => {
       const entries = groups[dev];
       return entries.map((r, index) => {
@@ -701,27 +889,158 @@ window.addEventListener('DOMContentLoaded', () => {
 
   const exercise = Q2_CASE.exercise;
   // Keep each question’s checkboxes mounted across layout changes.
-  const optionLists = [
+  const optionKey = (listId, id) => (listId === 'globalOptions' ? '' : listId + '-') + id;
+  const optionLists = scenario ? [[$(scenario.listId), scenario.options(exercise)]] : [
     [$('globalOptions'), exercise.options],
     [$('failureDX'), exercise.failureOptions],
     [$('failureDXAX'), exercise.failureOptions],
-  ];
+  ].filter(([list]) => list);
   for (const [list, options] of optionLists) {
-    const prefix = list.id === 'globalOptions' ? '' : list.id + '-';
+
     list.innerHTML = options.map(o => `
     <div class="option-row">
-      <input type="checkbox" data-answer="${prefix}${esc(o.id)}" aria-label="${esc(o.title)}">
+      <input type="checkbox" data-answer="${esc(optionKey(list.id, o.id))}" aria-label="${esc(o.title)}">
       <article class="study-option"><div class="option-diff-content"></div></article>
     </div>`).join('');
 
   }
+  if (formal) {
+    const answerKey = item => 'speclens.guard.answers.v1.' + item.id;
+    const key = answerKey(scenario);
+    const header = document.querySelector('header');
+    header.classList.add('scenario-header');
+    $('studyLayout').classList.add('sidebar-collapsed');
+    const bar = document.createElement('div');
+    bar.className = 'study-progress';
+    const { topics } = StudyNavigation;
+    bar.innerHTML = `
+      <div class="position"><strong>Question ${scenario.id} / ${scenarios.length}</strong>${topics[scenario.id]}</div>
+      <progress aria-label="Question progress" value="${scenario.id}" max="${scenarios.length}"></progress>`;
+    header.append(bar);
+    const answers = [...$('changeQuestions').querySelectorAll('[data-answer]')];
+    const actions = document.createElement('div');
+    actions.className = 'answer-actions';
+    actions.dataset.completion = '已完成全部作答。';
+    actions.innerHTML = '<span role="status"></span><button type="button" id="nextQuestion"></button>';
+    bar.append(actions);
+    const status = actions.firstElementChild;
+    const advance = $('nextQuestion');
+    function renderReview(completed) {
+      const note = document.querySelector('#taskPanel .task-note');
+      note.hidden = completed;
+      $('reviewTabs')?.remove();
+      for (const input of answers) {
+        const correct = completed && scenario.correct.some(id => input.dataset.answer === optionKey(scenario.listId, id));
+        input.classList.toggle('should-select', correct);
+        if (correct) input.setAttribute('aria-description', 'Correct option');
+        else input.removeAttribute('aria-description');
+      }
+      if (!completed) return;
+      const tabs = document.createElement('nav');
+      tabs.id = 'reviewTabs';
+      tabs.className = 'review-tabs';
+      tabs.setAttribute('aria-label', 'Review answers');
+      tabs.textContent = 'Review';
+      for (const item of scenarios) {
+        const link = document.createElement('a');
+        link.href = 'q2_guard.html?q=' + item.id;
+        link.textContent = 'Q' + item.id;
+        if (item === scenario) link.setAttribute('aria-current', 'page');
+        tabs.append(link);
+      }
+      note.after(tabs);
+      if ($('taskPanel').hidden) document.querySelector('.panel-rail').click();
+    }
+    const draftKey = key + '.draft';
+    $('toggleQuestions').addEventListener('click', () => {
+      if (!locked) {
+        try { sessionStorage.setItem(draftKey, JSON.stringify(selected())); } catch {}
+      }
+    });
+    const selected = () => answers.filter(input => input.checked).map(input => input.dataset.answer);
+    let locked = false;
+    let next;
+    function updateAction() {
+      advance.textContent = next ? 'Next question' : locked ? 'Restart' : 'Finish';
+      advance.disabled = false;
+      advance.title = locked && !next ? 'Clear Q1–Q3 answers and start again' :
+        locked ? 'Answer locked.' : 'Continuing locks your answer.';
+      const completed = locked && !next;
+      actions.classList.toggle('completed', completed);
+      status.textContent = completed ? actions.dataset.completion : '';
+      renderReview(completed);
+    }
+    function restoreAnswer() {
+      try {
+        const pending = scenarios.filter(item => !sessionStorage.getItem(answerKey(item)));
+        const remaining = pending.filter(item => item !== scenario);
+        next = remaining.find(item => scenarios.indexOf(item) > scenarios.indexOf(scenario)) || remaining[0];
+        const saved = JSON.parse(sessionStorage.getItem(key));
+        const draft = JSON.parse(sessionStorage.getItem(draftKey));
+        if (!saved && Array.isArray(draft)) {
+          for (const input of answers) input.checked = draft.includes(input.dataset.answer);
+          sessionStorage.removeItem(draftKey);
+        }
+        const wasLocked = locked;
+        locked = Array.isArray(saved);
+        if (locked || wasLocked) {
+          for (const input of answers) {
+            input.checked = locked && saved.includes(input.dataset.answer);
+            input.disabled = locked;
+          }
+        }
+        updateAction();
+      } catch {
+        status.textContent = 'Enable session storage to save your answer.';
+        advance.disabled = true;
+      }
+    }
+    $('changeQuestions').addEventListener('change', () => { status.textContent = ''; });
+    advance.addEventListener('click', () => {
+      if (locked && !next) {
+        try {
+          for (const item of scenarios) {
+            sessionStorage.removeItem(answerKey(item));
+            sessionStorage.removeItem(answerKey(item) + '.draft');
+          }
+        } catch {
+          actions.classList.remove('completed');
+          status.textContent = 'Could not restart. Please try again.';
+          return;
+        }
+        location.replace('q2_guard.html?q=' + scenarios[0].id);
+        return;
+      }
+      if (!locked) {
+        const ids = selected();
+        if (!ids.length) {
+          status.textContent = '请作答';
+          if ($('taskPanel').hidden) document.querySelector('.panel-rail').click();
+          answers[0]?.focus();
+          return;
+        }
+        try {
+          sessionStorage.setItem(key, JSON.stringify(ids));
+        } catch {
+          status.textContent = 'Could not save your answer. Please try again.';
+          return;
+        }
+        restoreAnswer();
+      }
+      if (next) location.href = 'q2_guard.html?q=' + next.id;
+    });
+    restoreAnswer();
+    window.addEventListener('pageshow', restoreAnswer);
+  }
+
   let activeQuestion = 'question1';
   let lastFailure = activeQuestion;
   function syncQuestions() {
-    const collapsed = $('studyLayout').classList.contains('sidebar-collapsed');
+    if (scenario) return;
+    const threeColumns = $('studyLayout').classList.contains('columns-view');
     const showGlobal = activeQuestion === 'question3';
-    $('failurePanel').hidden = collapsed && showGlobal;
-    $('globalPanel').hidden = collapsed && !showGlobal;
+    $('failurePanel').hidden = threeColumns && showGlobal;
+    $('globalPanel').hidden = threeColumns && !showGlobal;
     $('question1').hidden = lastFailure !== 'question1';
     $('question2').hidden = lastFailure !== 'question2';
     for (const button of $('changeQuestions').querySelectorAll('.question-modes button')) {
@@ -852,7 +1171,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (ref) showDiff(ref);
     else if (role) $('configuration').querySelector('.row.route-hit')?.scrollIntoView({ block: 'nearest' });
     $('tipHint').textContent = DISPLAY.devices[device]
-      ? 'Hover to preview a subspecification. Click to pin it.'
+      ? 'Hover to preview a subspec. Click to pin it.'
       : 'No custom routing policies (standard default eBGP).';
   }
 
@@ -1188,7 +1507,8 @@ window.addEventListener('DOMContentLoaded', () => {
     if (hrefBtn) { location.href = hrefBtn.dataset.href; return; }
     const focus = e.target.closest('[data-focus]');
     if (focus) {
-      focusPath = views.find(p => p.id === focus.dataset.focus);
+      topologyPath = views.find(p => p.id === focus.dataset.focus);
+      if (!scenario) focusPath = topologyPath;
       focusedCompetitor = null;
       protectSelected = false;
       renderPropagation();
@@ -1269,20 +1589,6 @@ window.addEventListener('DOMContentLoaded', () => {
     closeTip();
   });
 
-  $('toggleQuestions').addEventListener('click', () => {
-    closeTip();
-    const collapsed = $('studyLayout').classList.toggle('sidebar-collapsed');
-    syncQuestions();
-    const toggle = $('toggleQuestions');
-    if (collapsed) document.querySelector('header').prepend(toggle);
-    else document.querySelector('.sidebar-heading').append(toggle);
-    toggle.focus({ preventScroll:true });
-    $('questionNav').hidden = collapsed;
-    $('toggleQuestions').setAttribute('aria-expanded', String(!collapsed));
-    $('toggleQuestions').title = collapsed ? 'Show questions' : 'Hide questions';
-    $('toggleQuestions').setAttribute('aria-label', $('toggleQuestions').title);
-  });
-
   function refreshConfigView() {
     const list = previewRef?.closest('.option-list');
     const index = list && [...list.querySelectorAll('.config-reference')].indexOf(previewRef);
@@ -1295,7 +1601,7 @@ window.addEventListener('DOMContentLoaded', () => {
   });
   $('showSubspecs').addEventListener('change', refreshConfigView);
 
-  renderSidebar();
+  StudyNavigation.mount({ study:STUDY, active:scenario?.id || 'guard', formal, closeTip, onColumnsChange:syncQuestions });
   renderPropagation();
   switchDevice(device);
 });
