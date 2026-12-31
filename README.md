@@ -14,4 +14,4 @@ Open http://localhost:8000/.
 
 ## Update
 
-Keep the four root HTML entry points and the runtime files in `formal/`, `candidates/`, and `shared/` together. Preserve the directory structure. Edit the three study questions in `userstudy_1/formal/Q1/question.js`, `formal/Q2/question.js`, and `formal/Q3/question.js` in the source project. The browser uses generated JavaScript data. Source JSON, scripts, backups and raw exports stay in the source project.
+Keep the four root HTML entry points and the runtime files in `formal/`, `candidates/`, and `shared/` together. Preserve the directory structure. Edit the formal questions in the source project: Q1 in `userstudy_1/formal/Q1/question.js` and Q2 in `userstudy_1/formal/Q3/question.js`. The former Q2 is retained but excluded from the formal flow. The browser uses generated JavaScript data. Source JSON, scripts, backups and raw exports stay in the source project.

@@ -6,15 +6,15 @@
   <title>Q2 · Assume-Guarantee Global Subspecs · SpecLens</title>
   <script>
     const entry = new URLSearchParams(location.search);
-    const validQuestion = ['1','2','3'].includes(entry.get('q'));
+    const validQuestion = ['0','1','2'].includes(entry.get('q'));
     const preview = entry.get('view') === 'guard';
     if (preview ? performance.getEntriesByType('navigation')[0]?.type === 'reload' : !validQuestion) {
-      location.replace('q2_guard.html?q=' + (validQuestion ? entry.get('q') : '1'));
+      location.replace('q2_guard.html?q=' + (validQuestion ? entry.get('q') : '0'));
     }
   </script>
   <link rel="stylesheet" href="shared/style.css">
+  <script defer src="formal/Q0/question.js"></script>
   <script defer src="formal/Q1/question.js"></script>
-  <script defer src="formal/Q2/question.js"></script>
   <script defer src="formal/Q3/question.js"></script>
   <script defer src="candidates/guard/task.js"></script>
   <script defer src="shared/study_navigation.js"></script>
@@ -152,7 +152,7 @@
     #tooltip .extra-fields button { margin: 3px; border: 0; background: #edf3fa; padding: 4px 7px; color: #28578a; border-radius: 4px; }
     #tooltip .extra-fields button[aria-pressed=true] { background: #314e8e; color: white; }
     .source > summary { color: #304c76; font-weight: 600; cursor: pointer; }
-    .row.cfg-comment code { color: #5b6b82; }
+    .row.cfg-comment code { color:#64728a; font:400 12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; }
     .guard-formula-label { color: #526482; font-size: 11px; font-weight: 600; margin-bottom: 5px; }
     #tooltip .path-intersection > summary { font-weight:600; color:#405577; }
     .path-constraint { margin-top:8px; padding:8px 10px; background:#f5f7fc; border-radius:6px; color:#27334a; }
@@ -401,7 +401,8 @@
         grid-template-columns:minmax(0,30fr) minmax(0,38fr) minmax(0,32fr) 40px; gap:8px;
       }
       #studyLayout.scenario-layout main:has(#taskPanel[hidden]) {
-        grid-template-columns:repeat(2,minmax(0,1fr)) 40px;
+        grid-template-columns:repeat(2,minmax(0,1fr)) 48px;
+        padding-inline:clamp(0px, calc(10vw - 96px), 80px);
       }
       #studyLayout.scenario-layout main > :is(.guard-intro,.workspace,.guard-task,.panel-rail) {
         grid-column:auto; height:var(--panel-height); min-height:0;
@@ -415,7 +416,7 @@
     @media(max-width:960px) {
       #studyLayout.scenario-layout > main { grid-template-columns:minmax(0,1fr); }
     }
-    .single-scenario .guard-overview-heading { display:none; }
+    .single-scenario .guard-overview-bar .guard-overview-heading { display:none; }
     .guard-intro.single-scenario .guard-overview-bar {
       padding-bottom:12px;
       margin-bottom:12px;
@@ -431,10 +432,17 @@
     .scenario-header .header-links { display:none; }
     .study-progress {
       flex:0 0 calc(100% + 28px); min-width:0; margin-inline:-14px; align-self:flex-end;
-      display:grid; grid-template-columns:268px minmax(0,1fr) auto; align-items:center;
+      display:grid; grid-template-columns:minmax(306px,max-content) minmax(0,1fr) auto; align-items:center;
       gap:4px 14px; padding:4px 14px; background:#eff2f9;
     }
-    .study-progress .position { color:#526482; font-size:12px; }
+    .study-progress .position { color:#526482; font-size:12px; white-space:nowrap; }
+    .study-track {
+      display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; min-width:0; gap:12px;
+    }
+    .study-time {
+      display:flex; justify-content:flex-end; gap:12px; color:#687692;
+      font-size:11px; line-height:14px; font-variant-numeric:tabular-nums; white-space:nowrap;
+    }
     .study-progress strong { margin-right:9px; color:#4856b8; font-weight:650; }
     .study-progress progress {
       min-width:0; width:100%; height:4px; border:0; border-radius:4px;
@@ -459,9 +467,14 @@
     .answer-actions.completed button { background:#197561; }
     .answer-actions.completed button:hover:not(:disabled) { background:#125b4c; }
     .answer-actions button:disabled { background:#e7eaf3; color:#5e6b86; cursor:default; }
-    @media(max-width:600px) {
+    @media(max-width:800px) {
       .study-progress { grid-template-columns:minmax(0,1fr) auto; }
       .study-progress .position { grid-column:1/-1; }
+    }
+    @media(max-width:480px) {
+      .study-progress { grid-template-columns:1fr; }
+      .study-progress .position { font-size:11px; }
+      .answer-actions { justify-self:end; }
     }
     .scenario-layout .option-row > input:disabled { cursor:default; }
     .review-tabs {
@@ -481,6 +494,28 @@
     .guard-columns .option-row > input.should-select:checked {
       background:#19845c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 6l3.5 3.5L11 2' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") center/11px no-repeat;
     }
+    .reading-network .guard-question { padding-bottom:0; }
+    .reading-network .guard-topology-row { grid-template-columns:minmax(0,1fr); }
+    .reading-network .guard-network .guard-diagram { margin:6px auto 12px; max-width:460px; }
+    .reading-network .guard-network #routesBelow:not([hidden]) {
+      grid-area:2/1; width:100%; margin:0; overflow:auto;
+    }
+    .reading-network .guard-rib-table { width:100%; font-size:clamp(10px,3cqw,13px); }
+    .reading-network .guard-rib-table :is(th,td) { padding:5px 3px; }
+    .scenario-layout #changeQuestions.reading-test { scrollbar-width:none; }
+    .scenario-layout #changeQuestions.reading-test::-webkit-scrollbar { display:none; }
+    .reading-test fieldset:first-child legend { border-top:0; padding-top:4px; }
+    .reading-test fieldset { border:0; margin:0; padding:8px 3px 12px; min-width:0; font-size:14px; line-height:1.45; }
+    .reading-test legend { width:100%; padding:12px 0 0; border-top:1px solid #dfe4ef; font-weight:400; line-height:1.75; color:inherit; }
+    .reading-test legend strong { font-weight:650; color:#263d78; white-space:nowrap; }
+    .reading-test label { display:flex; gap:7px; padding:6px; margin:3px 0; border:1px solid transparent; border-radius:7px; cursor:pointer; }
+    .reading-test input { margin:4px 0 0; accent-color:#4657b8; flex:none; align-self:flex-start; }
+    .reading-test label:hover { background:#f5f7fc; }
+    .reading-test label:has(:checked) { background:#eff2ff; border-color:#adb9ec; }
+    .reading-test label:has(.should-select) { border-color:#269369; background:#edf9f3; }
+    .reading-test code { font-size:.94em; overflow-wrap:anywhere; }
+    .reading-test label:has(:disabled) { cursor:default; }
+    .reading-test label:has(.should-select) b::after { content:' ✓'; color:#14754f; }
   </style>
 </head>
 <body class="prefix-question q2-question q2-path-first">
@@ -601,6 +636,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const questionId = new URLSearchParams(location.search).get('q');
   const scenario = scenarios.find(item => item.id === questionId);
   const formal = Boolean(scenario) && !preview;
+  const reading = scenario?.translations?.[document.documentElement.lang] || scenario?.translations?.en;
   let focusPath = scenario ? views.find(view => view.id === scenario.path) : baseline;
   // Switching the diagram does not change the exercise's subspecifications.
   let topologyPath = baseline;
@@ -625,17 +661,40 @@ window.addEventListener('DOMContentLoaded', () => {
     const columns = document.createElement('div');
     columns.id = 'changeQuestions';
     columns.className = 'guard-columns single-question';
-    const list = document.createElement('div');
-    list.id = scenario.listId;
-    list.className = 'option-list';
-    list.setAttribute('role', 'group');
-    list.setAttribute('aria-label', 'Q' + scenario.id + ' · ' + scenario.topic);
-    columns.append(list);
     task.setAttribute('aria-labelledby', 'maintenanceTitle');
-    task.innerHTML = `
-      <h2 id="maintenanceTitle">Maintenance Task</h2>
-      <p class="scenario-prompt">${scenario.prompt}</p>
-      <p class="task-note"><em>Select all that apply. Evaluate each change independently.</em></p>`;
+    if (reading) {
+      $('fullConfig').checked = true;
+      $('showSubspecs').checked = false;
+      document.querySelector('.configuration-controls').style.display = 'none';
+      document.querySelector('.config-panel h2').textContent = 'Full Device Configuration';
+      document.querySelector('.header-links').style.display = 'none';
+      document.querySelector('.guard-intro').classList.add('reading-network');
+      document.querySelector('.guard-question').replaceChildren(document.querySelector('.guard-overview-heading'));
+      document.querySelector('.guard-overview-bar').remove();
+      $('ribControl').style.display = 'none';
+      task.innerHTML = `<h2 id="maintenanceTitle">${reading.heading}</h2>`;
+      columns.className = 'reading-test';
+      columns.innerHTML = reading.questions.map(({prompt, options}, i) => `
+        <fieldset>
+          <legend><strong>Q0-${i + 1}</strong>&nbsp;${prompt}</legend>
+          ${options.map((text, j) => {
+            const letter = 'ABC'[j];
+            return `<label><input type="radio" name="reading-${i + 1}" data-answer="${scenario.listId}-${i + 1}-${letter}">
+              <span><b>${letter}.</b> ${text}</span></label>`;
+          }).join('')}
+        </fieldset>`).join('');
+    } else {
+      const list = document.createElement('div');
+      list.id = scenario.listId;
+      list.className = 'option-list';
+      list.setAttribute('role', 'group');
+      list.setAttribute('aria-label', 'Q' + scenario.id + ' · ' + scenario.topic);
+      columns.append(list);
+      task.innerHTML = `
+        <h2 id="maintenanceTitle">Maintenance Task</h2>
+        <p class="scenario-prompt">${scenario.prompt}</p>
+        <p class="task-note"><em>Select all that apply. Evaluate each change independently.</em></p>`;
+    }
     task.append(columns);
     if (formal) setupFormalPanels(task);
   } else {
@@ -646,7 +705,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 
   function setupFormalPanels(task) {
-    $('fullConfig').checked = false;
+    $('fullConfig').checked = Boolean(reading);
     $('fullConfig').disabled = true;
     $('fullConfig').closest('label').style.display = 'none';
     $('studyLayout').classList.add('scenario-layout', 'columns-view');
@@ -668,7 +727,7 @@ window.addEventListener('DOMContentLoaded', () => {
       closeTip();
       setTaskExpanded(task.hidden);
     });
-    setTaskExpanded(false);
+    setTaskExpanded(Boolean(reading));
 
     // Match the side headings when the configuration controls wrap.
     const heading = document.querySelector('.config-panel .panel-heading');
@@ -696,9 +755,9 @@ window.addEventListener('DOMContentLoaded', () => {
 
   function renderTopology() {
     const states = topologyPath === baseline ? null : reports.get(topologyPath.id).fault_context.link_states;
-    const showRib = $('showRib').checked;
+    const showRib = Boolean(reading) || $('showRib').checked;
     $('routesBelow').hidden = !!states || !showRib;
-    $('ribControl').hidden = !!states;
+    $('ribControl').hidden = Boolean(reading) || !!states;
     const roles = new Map();
     function trace(hops, role) {
       for (let i = 1; i < hops.length; i++) {
@@ -846,7 +905,15 @@ window.addEventListener('DOMContentLoaded', () => {
 
   // The view-specific route provider is the extension point for future symbolic data.
   function getRibRowsForView(path) {
-    if (path === baseline) return PATHS_DATA?.bgp_routes || {};
+    if (path === baseline) {
+      const routes = PATHS_DATA.bgp_routes || {};
+      if (!reading) return routes;
+      // The saved RIB predates the TAG_TO_B community in the full configuration.
+      const tag = FULL_CONFIGS.s.find(row => row.text.trim().startsWith('set community '))?.text.trim().split(/\s+/)[2];
+      if (!tag || !routes.b) return routes;
+      return { ...routes, b: routes.b.map(route => route.peer === 's' && route.prefix === '5.5.5.5/32'
+        ? { ...route, communities: [tag] } : route) };
+    }
     return Object.fromEntries((reports.get(path.id)?.forwarding_steps || []).map(step => {
       const selection = step.selection || {};
       const attrs = selection.reference_route_attributes || {};
@@ -890,7 +957,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const exercise = Q2_CASE.exercise;
   // Keep each question’s checkboxes mounted across layout changes.
   const optionKey = (listId, id) => (listId === 'globalOptions' ? '' : listId + '-') + id;
-  const optionLists = scenario ? [[$(scenario.listId), scenario.options(exercise)]] : [
+  const optionLists = reading ? [] : scenario ? [[$(scenario.listId), scenario.options(exercise)]] : [
     [$('globalOptions'), exercise.options],
     [$('failureDX'), exercise.failureOptions],
     [$('failureDXAX'), exercise.failureOptions],
@@ -905,7 +972,12 @@ window.addEventListener('DOMContentLoaded', () => {
 
   }
   if (formal) {
-    const answerKey = item => 'speclens.guard.answers.v1.' + item.id;
+    const formalScenarios = [
+      ...scenarios.map(item => ({ id: item.id, href: 'q2_guard.html?q=' + item.id })),
+      { id: '3', href: 'transit_p.html?formal=1' },
+    ];
+    const currentFormalIdx = formalScenarios.findIndex(item => item.id === scenario.id);
+    const answerKey = item => 'speclens.guard.answers.v3.' + item.id;
     const key = answerKey(scenario);
     const header = document.querySelector('header');
     header.classList.add('scenario-header');
@@ -914,20 +986,23 @@ window.addEventListener('DOMContentLoaded', () => {
     bar.className = 'study-progress';
     const { topics } = StudyNavigation;
     bar.innerHTML = `
-      <div class="position"><strong>Question ${scenario.id} / ${scenarios.length}</strong>${topics[scenario.id]}</div>
-      <progress aria-label="Question progress" value="${scenario.id}" max="${scenarios.length}"></progress>`;
+      <div class="position"><strong>Q${scenario.id} · ${currentFormalIdx + 1} / ${formalScenarios.length}</strong>${topics[scenario.id]}</div>
+      <div class="study-track">
+        <progress aria-label="Question progress" value="${currentFormalIdx + 1}" max="${formalScenarios.length}"></progress>
+        <div class="study-time" role="timer"><span>Total <span id="totalTime"></span></span><span>Q${scenario.id} <span id="questionTime"></span></span></div>
+      </div>`;
     header.append(bar);
     const answers = [...$('changeQuestions').querySelectorAll('[data-answer]')];
     const actions = document.createElement('div');
     actions.className = 'answer-actions';
-    actions.dataset.completion = '已完成全部作答。';
+    actions.dataset.completion = 'Study complete.';
     actions.innerHTML = '<span role="status"></span><button type="button" id="nextQuestion"></button>';
     bar.append(actions);
     const status = actions.firstElementChild;
     const advance = $('nextQuestion');
     function renderReview(completed) {
       const note = document.querySelector('#taskPanel .task-note');
-      note.hidden = completed;
+      if (note) note.hidden = completed;
       $('reviewTabs')?.remove();
       for (const input of answers) {
         const correct = completed && scenario.correct.some(id => input.dataset.answer === optionKey(scenario.listId, id));
@@ -941,14 +1016,14 @@ window.addEventListener('DOMContentLoaded', () => {
       tabs.className = 'review-tabs';
       tabs.setAttribute('aria-label', 'Review answers');
       tabs.textContent = 'Review';
-      for (const item of scenarios) {
+      for (const item of formalScenarios) {
         const link = document.createElement('a');
-        link.href = 'q2_guard.html?q=' + item.id;
+        link.href = item.href;
         link.textContent = 'Q' + item.id;
-        if (item === scenario) link.setAttribute('aria-current', 'page');
+        if (item.id === scenario.id) link.setAttribute('aria-current', 'page');
         tabs.append(link);
       }
-      note.after(tabs);
+      $('changeQuestions').before(tabs);
       if ($('taskPanel').hidden) document.querySelector('.panel-rail').click();
     }
     const draftKey = key + '.draft';
@@ -960,10 +1035,44 @@ window.addEventListener('DOMContentLoaded', () => {
     const selected = () => answers.filter(input => input.checked).map(input => input.dataset.answer);
     let locked = false;
     let next;
+    const timeKey = item => answerKey(item) + '.elapsed';
+    let startedAt = null;
+    let elapsed = 0;
+    let otherElapsed = 0;
+    let ticker;
+    function formatTime(ms) {
+      const seconds = Math.floor(ms / 1000);
+      return [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':');
+    }
+    function displayTime() {
+      const current = elapsed + (startedAt === null ? 0 : performance.now() - startedAt);
+      $('questionTime').textContent = formatTime(current);
+      $('totalTime').textContent = formatTime(otherElapsed + current);
+    }
+    function pauseTimer() {
+      if (startedAt === null) return;
+      elapsed += performance.now() - startedAt;
+      startedAt = null;
+      clearInterval(ticker);
+      displayTime();
+      try { sessionStorage.setItem(timeKey(scenario), String(elapsed)); } catch {}
+    }
+    function restoreTimer() {
+      if (startedAt !== null) return;
+      const readTime = item => Number(sessionStorage.getItem(timeKey(item))) || 0;
+      elapsed = readTime(scenario);
+      otherElapsed = formalScenarios.reduce((sum, item) => item.id === scenario.id ? sum : sum + readTime(item), 0);
+      if (!locked) {
+        startedAt = performance.now();
+        ticker = setInterval(displayTime, 1000);
+      }
+      displayTime();
+    }
+    window.addEventListener('pagehide', pauseTimer);
     function updateAction() {
       advance.textContent = next ? 'Next question' : locked ? 'Restart' : 'Finish';
       advance.disabled = false;
-      advance.title = locked && !next ? 'Clear Q1–Q3 answers and start again' :
+      advance.title = locked && !next ? 'Clear Q0–Q3 answers and start again' :
         locked ? 'Answer locked.' : 'Continuing locks your answer.';
       const completed = locked && !next;
       actions.classList.toggle('completed', completed);
@@ -972,9 +1081,9 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     function restoreAnswer() {
       try {
-        const pending = scenarios.filter(item => !sessionStorage.getItem(answerKey(item)));
-        const remaining = pending.filter(item => item !== scenario);
-        next = remaining.find(item => scenarios.indexOf(item) > scenarios.indexOf(scenario)) || remaining[0];
+        const pending = formalScenarios.filter(item => !sessionStorage.getItem(answerKey(item)));
+        const remaining = pending.filter(item => item.id !== scenario.id);
+        next = remaining.find(item => formalScenarios.indexOf(item) > currentFormalIdx) || remaining[0];
         const saved = JSON.parse(sessionStorage.getItem(key));
         const draft = JSON.parse(sessionStorage.getItem(draftKey));
         if (!saved && Array.isArray(draft)) {
@@ -989,6 +1098,8 @@ window.addEventListener('DOMContentLoaded', () => {
             input.disabled = locked;
           }
         }
+        if (locked) pauseTimer();
+        restoreTimer();
         updateAction();
       } catch {
         status.textContent = 'Enable session storage to save your answer.';
@@ -999,8 +1110,9 @@ window.addEventListener('DOMContentLoaded', () => {
     advance.addEventListener('click', () => {
       if (locked && !next) {
         try {
-          for (const item of scenarios) {
+          for (const item of formalScenarios) {
             sessionStorage.removeItem(answerKey(item));
+            sessionStorage.removeItem(timeKey(item));
             sessionStorage.removeItem(answerKey(item) + '.draft');
           }
         } catch {
@@ -1013,10 +1125,12 @@ window.addEventListener('DOMContentLoaded', () => {
       }
       if (!locked) {
         const ids = selected();
-        if (!ids.length) {
-          status.textContent = '请作答';
+        const missing = reading && [...$('changeQuestions').querySelectorAll('fieldset')]
+          .find(group => !group.querySelector(':checked'));
+        if (!ids.length || missing) {
+          status.textContent = missing ? 'Answer all three questions.' : 'Select an answer.';
           if ($('taskPanel').hidden) document.querySelector('.panel-rail').click();
-          answers[0]?.focus();
+          (missing?.querySelector('input') || answers[0])?.focus();
           return;
         }
         try {
@@ -1027,7 +1141,7 @@ window.addEventListener('DOMContentLoaded', () => {
         }
         restoreAnswer();
       }
-      if (next) location.href = 'q2_guard.html?q=' + next.id;
+      if (next) location.href = next.href;
     });
     restoreAnswer();
     window.addEventListener('pageshow', restoreAnswer);
@@ -1403,7 +1517,8 @@ window.addEventListener('DOMContentLoaded', () => {
     const { formula, scope } = isOverview
       ? { formula: FULL[item.level + 's'][item.target].ag_constraint, scope: ['global'] }
       : pathConstraint(item, focusPath);
-    return `<div class="guard-formula-label">${esc(title)}</div>${formulaView(item, scope, formula)}${isOverview ? intersectionDetails(item) : ''}`;
+    const heading = formal ? '' : `<div class="guard-formula-label">${esc(title)}</div>`;
+    return `${heading}${formulaView(item, scope, formula)}${isOverview ? intersectionDetails(item) : ''}`;
   }
   tip.addEventListener('input', e => {
     const status = e.target.closest('.guard-edit-scope')?.querySelector('.guard-save-status');

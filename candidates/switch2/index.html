@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>switch 2 · Path Switching · SpecLens</title>
   <script>
-    if (performance.getEntriesByType('navigation')[0]?.type === 'reload') location.replace('../../q2_guard.html?q=1');
+    if (performance.getEntriesByType('navigation')[0]?.type === 'reload') location.replace('../../q2_guard.html?q=0');
   </script>
   <link rel="stylesheet" href="../../shared/style.css">
+  <script defer src="../../formal/Q0/question.js"></script>
   <script defer src="../../formal/Q1/question.js"></script>
-  <script defer src="../../formal/Q2/question.js"></script>
   <script defer src="../../formal/Q3/question.js"></script>
   <script defer src="../../shared/study_navigation.js"></script>
   <script defer src="../../shared/data.js"></script>
@@ -146,7 +146,7 @@
     #tooltip .extra-fields button { margin: 3px; border: 0; background: #edf3fa; padding: 4px 7px; color: #28578a; border-radius: 4px; }
     #tooltip .extra-fields button[aria-pressed=true] { background: #314e8e; color: white; }
     .source > summary { color: #304c76; font-weight: 600; cursor: pointer; }
-    .row.cfg-comment code { color: #5b6b82; }
+    .row.cfg-comment code { color:#64728a; font:400 12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; }
     .guard-formula-label { color: #526482; font-size: 11px; font-weight: 600; margin-bottom: 5px; }
     #tooltip .path-intersection > summary { font-weight:600; color:#405577; }
     .path-constraint { margin-top:8px; padding:8px 10px; background:#f5f7fc; border-radius:6px; color:#27334a; }
