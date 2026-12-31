@@ -1,7 +1,8 @@
 // Shared navigation for the study and the original question workspace.
 window.StudyNavigation = (() => {
   const topics = {
-    ...Object.fromEntries(Object.values(window.StudyQuestions).map(q => [q.id, q.topic])),
+    '0': 'Configuration comprehension',
+    ...Object.fromEntries(Object.values(window.StudyQuestions || {}).map(q => [q.id, q.topic])),
     '3': 'No-Transit + P1 Reach (k ≤ 1)',
   };
   const dcTopics = {
