@@ -1,6 +1,88 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>SpecLens</title>
-<script>
-  const traffic = location.hash && performance.getEntriesByType('navigation')[0]?.type !== 'reload';
-  location.replace(traffic ? 'candidates/traffic/index.html' + location.hash : 'q2_guard.html?q=0');
-</script></head><body><a href="q2_guard.html?q=0">Open SpecLens</a></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SpecLens · Fault Tolerance User Study</title>
+  <link rel="stylesheet" href="ui/reference.css">
+  <link rel="stylesheet" href="ui/study.css">
+  <script defer src="ui/repair.js"></script>
+  <script defer src="ui/network.js"></script>
+  <script defer src="ui/study.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="barin">
+      <div class="brand">
+        <span class="brand-name">SpecLens</span>
+        <h1>Network Fault Tolerance User Study</h1>
+      </div>
+      <div class="bar-right">
+        <span class="progress-text" id="title"></span>
+        <div class="condition-switcher" id="conditions" role="group" aria-label="Experimental condition"></div>
+      </div>
+    </div>
+  </header>
+  <main class="container question-layout">
+    <section class="section panel-topology">
+      <h2>
+        <span class="ph-title" data-icon="network">Network Topology &amp; RIB</span>
+        <span id="link-legend" class="route-legend"></span>
+      </h2>
+      <div class="network">
+        <nav id="scenarios" aria-label="Failure scenario"></nav>
+        <div class="visualization">
+          <svg id="topology" class="topo-svg-inline" aria-label="BGP advertisements"></svg>
+          <div class="rib-bar">
+            <div class="route-legend" id="rib-legend"></div>
+            <button id="reset-trace" hidden>Clear trace</button>
+          </div>
+          <div class="routes">
+            <table aria-label="Routing information base" id="rib">
+              <thead><tr><th>Device</th><th>Prefix</th><th>Next Hop</th><th title="Local Preference">LP</th><th>AS-Path</th><th>Community</th><th>Route</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="section panel-specification">
+      <h2><span class="ph-title" data-icon="target">Network Specification</span></h2>
+      <div class="panel-body specification-text">
+        <table class="spec-prop-table"><tbody id="requirements"></tbody></table>
+        <div class="spec-notes" id="notes"></div>
+        <p class="instructions">Click a device to open its configuration. Select a route to trace its advertisements.</p>
+        <p id="status"></p>
+      </div>
+    </section>
+    <section class="section panel-config">
+      <h2 class="config-heading">
+        <span class="ph-title" data-icon="code">Network Configurations</span>
+        <span class="config-router-tabs" role="group" aria-label="Device"></span>
+      </h2>
+      <div class="panel-body">
+        <div class="config-legend"><div class="legend-items"></div></div>
+        <div class="config-collapsible expanded">
+          <div class="config-content expanded" tabindex="0"></div>
+        </div>
+      </div>
+    </section>
+    <section class="section panel-questions">
+      <h2>
+        <span class="ph-title" data-icon="patch">Maintenance Task</span>
+        <span class="progress-text" id="count" aria-live="polite"></span>
+      </h2>
+      <div class="panel-body">
+        <div class="question-text">
+          <p>Several configuration changes have been proposed as part of routine network maintenance.</p>
+          <p>Which changes would preserve all network specifications during normal operation and under any single internal link failure?</p>
+          <p>Evaluate each change independently against the original configuration. <strong>Select all that apply.</strong></p>
+        </div>
+        <div class="question-options"></div>
+        <button id="download">Download answers</button>
+      </div>
+    </section>
+  </main>
+  <aside id="inspector" hidden></aside>
+</body>
+</html>

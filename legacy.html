@@ -1,0 +1,6 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>SpecLens</title>
+<script>
+  const traffic = location.hash && performance.getEntriesByType('navigation')[0]?.type !== 'reload';
+  location.replace(traffic ? 'candidates/traffic/index.html' + location.hash : 'q2_guard.html?q=0');
+</script></head><body><a href="q2_guard.html?q=0">Open SpecLens</a></body></html>
